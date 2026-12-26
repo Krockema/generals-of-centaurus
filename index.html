@@ -3092,7 +3092,7 @@ function initLV(){if(!window.THREE)return null;try{const T=THREE,cv=$('#loc'),rn
  cv.addEventListener('pointermove',e=>{const O=MC.view=='orr';if(!pd){lv.hov=O&&!BUSY?hitAt(e):null;cv.style.cursor=lv.hov!=null?'pointer':'grab';return}const dx=e.clientX-pd.x,dy=e.clientY-pd.y;pd.m+=Math.abs(dx)+Math.abs(dy);pd.x=e.clientX;pd.y=e.clientY;
   if(O){lv.oaz-=dx*.006;if(e.pointerType=='mouse')lv.oel=clamp(lv.oel+dy*.005,.08,1.5)}else{lv.az-=dx*.006;if(e.pointerType=='mouse')lv.el=clamp(lv.el+dy*.005,-.4,1.4)}});
  cv.addEventListener('pointerup',e=>{const was=pd;pd=null;if(was&&was.m<6&&MC.view=='orr'&&!BUSY&&MODE=='none'){const i=hitAt(e);if(i==G.pos)setView('sys');else if(i!=null)flyTo(i)}});cv.addEventListener('pointercancel',()=>pd=null);cv.addEventListener('pointerleave',()=>lv.hov=null);
- cv.addEventListener('wheel',e=>{e.preventDefault();if(BUSY)return;const f=1+e.deltaY*.001;if(MC.view=='orr'){lv.od*=f;if(lv.od>1500){lv.oseen=null;MC.zoom=2;setView('map');drawMap()}else if(lv.od<130){lv.oseen=null;setView('sys')}return}lv.dist*=f;if(lv.dist>1150){lv.dist=lv.d0||700;lv.od=170;setView('orr')}lv.dist=clamp(lv.dist,lv.dmin||160,1150)},{passive:false});
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(BUSY)return;const f=1+e.deltaY*.001;if(MC.view=='orr'){lv.od*=f;if(lv.od>1500){lv.oseen=null;MC.zoom=2;MC.sel=null;setView('map');drawMap()}else if(lv.od<130){lv.oseen=null;setView('sys')}return}lv.dist*=f;if(lv.dist>1150){lv.dist=lv.d0||700;lv.od=170;setView('orr')}lv.dist=clamp(lv.dist,lv.dmin||160,1150)},{passive:false});
  return lv}catch(e){return null}}
 /* The fleet at rest. At a friendly station the ships fly a slow ring around it; anywhere else they hold their formation. Both leave room for the length of each ship. */
 const shipLen=o=>(HLEN[o.cls]||60)*1.15;
@@ -3140,13 +3140,19 @@ function rollEncounter(s,first){if(G.fa==3&&!G.end&&s.type!='base'&&alarm()>=100
 const winGuess=(e,add)=>1/(1+Math.pow(power(e)/Math.max(.1,power(G.fleet)+(add?power(add.filter(s=>s.cls=='stc')):0)),BAL.odds));
 function riskTag(e,add){const w=winGuess(e,add);return $t`<span class="tag ${w>.8?'g':w>.42?'a':'h'}" title="From strength alone. Good orders can beat a stronger fleet">${w>.8?$t('Low risk'):w>.42?$t('Even fight'):$t('High risk')}</span>`}
 /* ---------- chart: a 3D star chart drawn on a 2D canvas with its own orbit camera ---------- */
-const MC={p:[500,320,0],o:[0,0],d:0,az:0,el:.62,zoom:1,view:'map',back:0};let MP={};
-/* The chart rotates and zooms around the selected system. MC.p is that pivot; MC.o keeps it at the same place on screen (in chart units) and MC.d at the same depth, so changing the selection never makes the view jump. */
-function mproj(x,y,z){const q=MC.p,X=x-q[0],Y=(z||0)-q[2],Z=q[1]-y,ca=Math.cos(MC.az),sa=Math.sin(MC.az),X1=X*ca-Z*sa,Z1=X*sa+Z*ca,ce=Math.cos(MC.el),se=Math.sin(MC.el),Y2=Y*ce+Z1*se,Z2=-Y*se+Z1*ce+MC.d,df=1700/Math.max(300,1700+Z2),k=df*MAPT.sc*MC.zoom;return[MAPT.cx+MC.o[0]*MAPT.sc+X1*k,MAPT.cy+MC.o[1]*MAPT.sc-Y2*k,df,Z2]}
-function pivot(s){if(!s||(MC.p[0]==s.x&&MC.p[1]==s.y&&MC.p[2]==(s.z||0))||!MAPT.cx)return;const q=mproj(s.x,s.y,s.z);MC.o=[(q[0]-MAPT.cx)/MAPT.sc,(q[1]-MAPT.cy)/MAPT.sc];MC.d=q[3];MC.p=[s.x,s.y,s.z||0]}
-function mapHome(){MC.az=0;MC.el=.62;MC.zoom=1;MC.p=[500,320,0];MC.o=[0,0];MC.d=0;pivot(sys(G.sel))}
-/* zooming in pulls the selected system towards the middle */
-function mapZoom(f){const z=clamp(MC.zoom*f,.6,3.4);if(f>1){const k=Math.pow(.82,Math.log(z/MC.zoom)/.223);MC.o[0]*=k;MC.o[1]*=k;MC.d*=k}MC.zoom=z;if(z<.75)mapHome()}
+const MC={p:[500,320,0],az:0,el:.62,zoom:1,view:'map',back:0,all:false,sel:null,g:null,gl:null,raf:0};let MP={};
+/* The chart rotates and zooms around MC.p, which is drawn in the middle of the free part of the screen: the selected system, or the whole chart while MC.all is on. */
+function mproj(x,y,z){const q=MC.p,X=x-q[0],Y=(z||0)-q[2],Z=q[1]-y,ca=Math.cos(MC.az),sa=Math.sin(MC.az),X1=X*ca-Z*sa,Z1=X*sa+Z*ca,ce=Math.cos(MC.el),se=Math.sin(MC.el),Y2=Y*ce+Z1*se,Z2=-Y*se+Z1*ce,df=1700/Math.max(300,1700+Z2),k=df*MAPT.sc*MC.zoom;return[MAPT.cx+X1*k,MAPT.cy-Y2*k,df,Z2]}
+/* Glide the middle of the chart to its target. view: also turn and zoom back to the start. */
+const GLIDE=650;
+function mapAim(view){const s=sys(G.sel),to=MC.all||!s?[500,320,0]:[s.x,s.y,s.z||0];if(view)MC.az=Math.atan2(Math.sin(MC.az),Math.cos(MC.az));MC.gl={t0:performance.now(),p:MC.p.slice(),to,v:view?[MC.az,MC.el,MC.zoom]:null}}
+/* Called before each drawing. A new selection starts a glide; another campaign starts in place. */
+function mapStep(){if(MC.g!==G){MC.g=G;MC.sel=G.sel;MC.all=false;mapAim();MC.gl.t0=-1e9}else if(MC.sel!==G.sel){MC.sel=G.sel;MC.all=false;mapAim()}
+ const l=MC.gl;if(!l)return;const k0=CALM?1:clamp((performance.now()-l.t0)/GLIDE,0,1),k=k0*k0*(3-2*k0);MC.p=l.p.map((a,i)=>a+(l.to[i]-a)*k);if(l.v){MC.az=l.v[0]*(1-k);MC.el=l.v[1]+(.62-l.v[1])*k;MC.zoom=l.v[2]+(1-l.v[2])*k}
+ if(k0>=1)MC.gl=null;else if(!MC.raf)MC.raf=requestAnimationFrame(()=>{MC.raf=0;if(!ANIM)drawMap()})}
+function mapHome(){MC.all=true;mapAim(true)}
+/* Zooming in goes to the selected system, zooming far out shows the whole chart. */
+function mapZoom(f){const l=MC.gl;if(l&&l.v){if(f<1)return;l.v=null}const z=clamp(MC.zoom*f,MC.all?.75:.6,3.4);if(f>1&&MC.all){MC.all=false;mapAim()}MC.zoom=z;if(z<.75)mapHome()}
 /* the galaxy itself: a spiral of a few thousand stars and soft clouds in the plane of the chart */
 let GAL=null;
 function galaxy(){if(GAL)return GAL;let sd=4711;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,g=()=>(r()+r()+r()-1.5)/1.5,S=[],C=[],col=['255,214,170','255,240,220','190,212,255','150,186,255','255,170,150'];
@@ -3166,7 +3172,7 @@ const boxes=()=>{const c=$('.chart').getBoundingClientRect();return [...document
 function freeBox(w,h){if(innerWidth<=860)return[0,116,w,h-26];const c=$('.chart').getBoundingClientRect(),q=k=>$(k).getBoundingClientRect();return[q('#sLeft').right-c.left+10,86,q('#sMain').left-c.left-10,q('#sFleet').top-c.top-14]}
 function drawMap(){const c=$('#map'),r=c.getBoundingClientRect();if(!r.width||!G)return;const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(c.width!=w||c.height!=h){c.width=w;c.height=h}
  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,r.height);
- const fb=freeBox(r.width,r.height),fw=fb[2]-fb[0],fh=fb[3]-fb[1];MAPT={sc:Math.min(fw/1040,fh/540),cx:(fb[0]+fb[2])/2,cy:(fb[1]+fb[3])/2};pivot(sys(G.sel));const D=UI.F,ln=(a,b)=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()};
+ const fb=freeBox(r.width,r.height),fw=fb[2]-fb[0],fh=fb[3]-fb[1];MAPT={sc:Math.min(fw/1040,fh/540),cx:(fb[0]+fb[2])/2,cy:(fb[1]+fb[3])/2};mapStep();const D=UI.F,ln=(a,b)=>{x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()};
  x.fillStyle='#fff';for(let i=0,sd=7;i<340;i++){sd=(sd*16807)%2147483647;const sx=sd%1000/1000;sd=(sd*16807)%2147483647;const sy=sd%1000/1000;x.globalAlpha=.12+(i%5)*.08;x.fillRect(sx*r.width,sy*r.height,1,1)}x.globalAlpha=1;drawGalaxy(x,r.width,r.height);
  const cu=cur(),P={};MP={};for(const s of G.sys)if(s.known){P[s.id]=mproj(s.x,s.y,s.z);MP[s.id]=P[s.id]}
  for(const s of G.sys)for(const l of s.links)if(l>s.id){const o=sys(l);if(!s.known||!o.known)continue;const trav=s.visited&&o.visited,adj=(s.id==cu.id||o.id==cu.id);x.strokeStyle=`rgba(207,234,255,${adj?.75:trav?.5:.28})`;x.lineWidth=1.2;x.lineCap='round';x.setLineDash(trav?[]:[2,6]);ln(P[s.id],P[o.id])}
@@ -3191,8 +3197,8 @@ function drawMap(){const c=$('#map'),r=c.getBoundingClientRect();if(!r.width||!G
  if(!fly){discDraw(x,fp[0],fp[1],(wide?18:15),'fleet',UI.a);return}const g=11*fp[2];x.save();x.translate(fp[0],fp[1]);x.rotate(ang);x.fillStyle=UI.a;x.beginPath();x.moveTo(g,0);x.lineTo(-g*.8,g*.7);x.lineTo(-g*.3,0);x.lineTo(-g*.8,-g*.7);x.closePath();x.fill();x.restore()}
 (()=>{const c=$('#map');let pd=null;
  c.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,m:0}});
- c.addEventListener('pointermove',e=>{if(!pd||!G)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;pd.m+=Math.abs(dx)+Math.abs(dy);pd.x=e.clientX;pd.y=e.clientY;if(pd.m>6){MC.az+=dx*.005;if(e.pointerType=='mouse')MC.el=clamp(MC.el+dy*.004,.12,1.45);drawMap()}});
- const up=e=>{const was=pd;pd=null;if(!was||was.m>6||BUSY||!G||e.type!='pointerup')return;const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let b=null,bd=28;for(const s of G.sys)if(s.known&&MP[s.id]){const d=Math.hypot(MP[s.id][0]-px,MP[s.id][1]-py);if(d<bd){bd=d;b=s}}if(b){G.sel=b.id;renderAll()}};
+ c.addEventListener('pointermove',e=>{if(!pd||!G)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;pd.m+=Math.abs(dx)+Math.abs(dy);pd.x=e.clientX;pd.y=e.clientY;if(pd.m>6){if(MC.gl)MC.gl.v=null;MC.az+=dx*.005;if(e.pointerType=='mouse')MC.el=clamp(MC.el+dy*.004,.12,1.45);drawMap()}});
+ const up=e=>{const was=pd;pd=null;if(!was||was.m>6||BUSY||!G||e.type!='pointerup')return;const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let b=null,bd=28;for(const s of G.sys)if(s.known&&MP[s.id]){const d=Math.hypot(MP[s.id][0]-px,MP[s.id][1]-py);if(d<bd){bd=d;b=s}}if(b){G.sel=b.id;MC.sel=null;renderAll()}};
  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);c.addEventListener('pointerleave',()=>{pd=null});
  c.addEventListener('wheel',e=>{e.preventDefault();if(e.deltaY<0&&MC.zoom>=3.39&&!BUSY){if(G.sel!=G.cur){G.sel=G.cur;renderAll()}setView('orr');return}mapZoom(Math.exp(-e.deltaY*.0011));drawMap()},{passive:false})})();
 window.addEventListener('resize',()=>{drawMap();if(BT){if(!BT.done)renderBtCtl();drawBattle()}});
