@@ -52,6 +52,14 @@ Both run as `startBattle` with `ctx.sim` and never write to the campaign `G`.
 Menu, Campaigns: three campaigns side by side in the browser, each saves itself, with
 export and import as a file. `readSave()` takes all markup out of an imported file.
 
+## Battle statistics
+
+`hurt()` books every hit through `credit()` into `u.sc`: damage by module, taken by shield
+and hull, dodged, shot down, decoyed. `rptHtml()` shows it after every battle, both fleets in
+one scale. `keepRec()` adds real battles, never simulated ones, to `s.rec` on the ship: kills,
+assists and the last five loadouts, shown under Record in the ship's page. Damage per gun
+needs the module: pass it as the last arguments of a new `hurt()` call.
+
 ## Captains
 
 Three captains at most, one per ship, moved between ships at any dock. They are never
@@ -146,6 +154,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     node tests/manoeuvres.js   # do Get behind and Fly-by pay, against no orders at all?
     node tests/broadside.js    # do the long ships fight better side-on than bow on?
     node tests/simulator.js    # simulator, rehearsal and campaign slots leave the campaign alone (add `phone`)
+    node tests/stats.js        # statistics after a battle and ship records: do the sums agree? (add `phone`)
     node tests/loading.js      # what shows while ship models load, and when a file is missing (add `phone`)
     node tests/language.js     # plays through the German version: missing texts, too long texts, switching (add `phone`)
     node tests/shaders.js      # shaders stay small enough for Windows, one new painter per frame (add `list`)
