@@ -1742,6 +1742,8 @@ function emit(X,Y,Z,n,sp,life,c,vx,vy,vz){const r=R3,q=r.pp,P=r.pts.geometry.att
    - puffs: camera-facing quads that show that sheet. Fire and smoke share one premultiplied draw call, so they can be sorted together: smoke darkens what is behind it, fire only adds.
    - wrecks: the ship's own mesh, split into Voronoi cells. The shader cuts along a jagged border per pixel, lets the torn edge glow and shows the burning inside through the hole.
    - sparks: short streaks drawn as ribbons. */
+/* Loops in shaders: write i<7*U1, not i<7. Windows browsers translate shaders with Microsoft's compiler, which copies a loop with a fixed count out turn by turn, and every noise call with it. The planet shader took it about a minute, with the whole browser frozen. U1 is always 1, but the compiler cannot know that, so the loop stays a loop. Every material with such a shader needs the uniform U1. Checked by tests/shaders.js. */
+const LOOP1='#if __VERSION__>=300\nuniform int U1;\n#else\n#define U1 1\n#endif\n';
 const NOI3='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 const QUADV='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const FIREN=48,PUFFN=320,SPKN=420,CELLS=10;
@@ -1754,13 +1756,13 @@ function pace(o){const n=performance.now(),d=n-(o.last||n);o.last=n;if(d>400||d<
  const D=window.devicePixelRatio||1;if(GQ==4)GQ0=o.ms;if(GQ>0){let q=GQ-1;if(q==3&&D<=1.5)q=2;if(q==1&&D<=1)q=0;setQ(q)}else if(o.ms>GQ0*.9){setQ(4);GQ0=-1}o.n=0;o.ms=16}
 function initBoom(r){const T=THREE,sc=r.sc,b=r.bo={old:[],pf:[],sp:[],wr:[],geo:SHT,tile:0,cell:0,ms:0,n:0,last:0,own:[]};
  b.qs=new T.Scene();b.qc=new T.OrthographicCamera(-1,1,1,-1,0,1);b.quad=new T.Mesh(new T.PlaneGeometry(2,2),null);b.quad.frustumCulled=false;b.qs.add(b.quad);
- b.bake=new T.ShaderMaterial({depthTest:false,depthWrite:false,blending:T.NoBlending,uniforms:{t:{value:0},s:{value:0},m:{value:0}},vertexShader:QUADV,fragmentShader:NOI3+`uniform float t,s,m;varying vec2 u;
-  const mat3 RT=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);float bil(vec3 p){float a=.5,v=0.;p=RT*p;for(int i=0;i<4;i++){v+=a*abs(2.*n3(p)-1.);p=RT*p*2.13+vec3(1.7,9.2,3.1);a*=.52;}return v;}
+ b.bake=new T.ShaderMaterial({depthTest:false,depthWrite:false,blending:T.NoBlending,uniforms:{t:{value:0},s:{value:0},m:{value:0},U1:{value:1}},vertexShader:QUADV,fragmentShader:LOOP1+NOI3+`uniform float t,s,m;varying vec2 u;
+  const mat3 RT=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);float bil(vec3 p){float a=.5,v=0.;p=RT*p;for(int i=0;i<4*U1;i++){v+=a*abs(2.*n3(p)-1.);p=RT*p*2.13+vec3(1.7,9.2,3.1);a*=.52;}return v;}
   float R0(){return m<.5?mix(.27,.74,1.-pow(1.-t,2.6)):.62;}
-  float den(vec3 p,out float f){float r=R0(),l=length(p);vec3 q=p/(r+.1)*(m<.5?1.75-.45*t:1.5)+s*vec3(7.13,3.37,5.71)+vec3(.3,-1.,.2)*t*1.1;q+=.35*vec3(n3(q*1.7+3.),n3(q*1.7+8.),n3(q*1.7+13.));f=bil(q);
+  float den(vec3 p,out float f){float r=R0(),l=length(p);vec3 q=p/(r+.1)*(m<.5?1.75-.45*t:1.5)+s*vec3(7.13,3.37,5.71)+vec3(.3,-1.,.2)*t*1.1;vec3 z=q*1.7;for(int i=0;i<3*U1;i++){float v=.35*n3(z+(i==0?3.:i==1?8.:13.));if(i==0)q.x+=v;else if(i==1)q.y+=v;else q.z+=v;}f=bil(q);
    float e=r*(.3+1.75*f)-l,rot=m<.5?smoothstep(.45,1.,t):.25;e-=rot*r*1.1*max(0.,n3(q*2.1+20.)-.35);return smoothstep(0.,.16+.12*rot,e)*(1.-smoothstep(.8,.97,l));}
-  void main(){vec2 c=u*2.-1.;float Tr=1.,E=0.,L=0.,B=0.,f,g;if(dot(c,c)<1.){vec3 S=normalize(vec3(-.45,.8,.4));const int N=30;for(int i=0;i<N;i++){vec3 p=vec3(c,.95-1.9*(float(i)+.5)/float(N));float d=den(p,f);if(d<.01)continue;
-    float a=1.-exp(-d*(m<.5?1.05:.42)*(1.-.45*smoothstep(.6,1.,t)*(1.-m)));float sh=den(p+S*.1,g)+den(p+S*.26,g);
+  void main(){vec2 c=u*2.-1.;float Tr=1.,E=0.,L=0.,B=0.,f,g;if(dot(c,c)<1.){vec3 S=normalize(vec3(-.45,.8,.4));const int N=30;for(int i=0;i<N*U1;i++){vec3 p=vec3(c,.95-1.9*(float(i)+.5)/float(N));float d=den(p,f);if(d<.01)continue;
+    float a=1.-exp(-d*(m<.5?1.05:.42)*(1.-.45*smoothstep(.6,1.,t)*(1.-m)));float sh=0.;for(int j=0;j<2*U1;j++)sh+=den(p+S*(j==0?.1:.26),g);
     float h=clamp(1.28-2.05*t+(.36-f)*(1.4+3.2*t)+(R0()-length(p))*.8,0.,1.25);E+=Tr*a*h*h*(1.-m);L+=Tr*a*exp(-sh*.95);B+=Tr*a*f;Tr*=1.-a;if(Tr<.02)break;}}
    gl_FragColor=vec4(sqrt(clamp(E,0.,1.)),L,B,1.-Tr);}`});
  const pg=b.pg=new T.InstancedBufferGeometry();pg.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));pg.setIndex([0,1,2,0,2,3]);
@@ -2856,44 +2858,45 @@ function backdrop(sc,rn){const T=THREE,{tex,spr}=gfx();
 /* ---- planets, suns and sky ----
    Every surface is painted by the graphics card from noise, once per place, into two pictures: PSURF writes colour (alpha: height, or water and lava above .5), PCLD the slope of the ground, clouds and city lights. After that a planet costs one draw command, plus one for its air. A small version is painted at once, the big one strip by strip over the next frames (paintStep). What a planet looks like follows from its type and p.sd, so old campaigns get the new looks too and nothing extra is saved. */
 const PNOI=`precision highp float;
-vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+`+LOOP1+`vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);vec3 u=f*f*f*(f*(f*6.-15.)+10.);
 #define G(o) dot(h3(i+o)*2.-1.,f-o)
  return mix(mix(mix(G(vec3(0,0,0)),G(vec3(1,0,0)),u.x),mix(G(vec3(0,1,0)),G(vec3(1,1,0)),u.x),u.y),mix(mix(G(vec3(0,0,1)),G(vec3(1,0,1)),u.x),mix(G(vec3(0,1,1)),G(vec3(1,1,1)),u.x),u.y),u.z);}
-float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<7;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.52;}return s;}
-float fb4(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
-float rg(vec3 p){float a=.5,s=0.,w=1.;for(int i=0;i<6;i++){float n=1.-abs(vn(p))*2.;n*=n;s+=a*n*w;w=clamp(n*1.6,0.,1.);p=p*2.07+9.3;a*=.5;}return s;}
-float crat(vec3 d,float f,float den){vec3 p=d*f,i=floor(p);float h=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 c=i+vec3(x,y,z),r=h3(c+f);if(r.x>den)continue;vec3 q=normalize(c+.2+.6*h3(c+5.7+f))*f;float R=.18+.42*r.y*r.y,e=length(p-q)/R;if(e<1.7)h+=(e<1.?(e*e-1.)*.55+.32*smoothstep(.6,1.,e):.32*exp(-(e-1.)*5.))*R;}return h;}
+float fb(vec3 p){float a=.5,s=0.;for(int i=0;i<7*U1;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.52;}return s;}
+float fb4(vec3 p){float a=.5,s=0.;for(int i=0;i<4*U1;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
+vec3 fb3(vec3 p,vec3 o){vec3 s=vec3(0.),q=p+o.x;float a=.5;int k=0;for(int i=0;i<12*U1;i++){float v=a*vn(q);if(k<4)s.x+=v;else if(k<8)s.y+=v;else s.z+=v;q=q*2.03+17.1;a*=.5;k++;if(k==4){q=p+o.y;a=.5;}if(k==8){q=p+o.z;a=.5;}}return s;}
+float rg(vec3 p){float a=.5,s=0.,w=1.;for(int i=0;i<6*U1;i++){float n=1.-abs(vn(p))*2.;n*=n;s+=a*n*w;w=clamp(n*1.6,0.,1.);p=p*2.07+9.3;a*=.5;}return s;}
+float crat(vec3 d,float f,float den){vec3 p=d*f,i=floor(p);float h=0.;for(int x=-1;x<=U1;x++)for(int y=-1;y<=U1;y++)for(int z=-1;z<=U1;z++){vec3 c=i+vec3(x,y,z),r=h3(c+f);if(r.x>den)continue;vec3 q=normalize(c+.2+.6*h3(c+5.7+f))*f;float R=.18+.42*r.y*r.y,e=length(p-q)/R;if(e<1.7)h+=(e<1.?(e*e-1.)*.55+.32*smoothstep(.6,1.,e):.32*exp(-(e-1.)*5.))*R;}return h;}
 `;
-const PSURF=PNOI+`varying vec2 vUv;uniform int K;uniform vec3 S,A,B,C,D;uniform vec4 P;
+const PSURF=PNOI+`varying vec2 vUv;uniform vec3 S,A,B,C,D;uniform vec4 P;
 #define SS smoothstep
 void main(){float lo=vUv.x*6.2831853,la=(vUv.y-.5)*3.14159265;vec3 d=vec3(-cos(lo)*cos(la),sin(la),sin(lo)*cos(la)),q=d*P.x+S;float L=abs(d.y),h=0.,m=0.;vec3 c=A;
- if(K==0){vec3 w=vec3(fb4(q*1.3),fb4(q*1.3+7.),fb4(q*1.3+13.));float n=fb(q+w*.9)+P.y,det=fb(q*5.+3.),r=rg(q*2.2+w);float land=SS(-.004,.012,n);
+ if(K==0){vec3 w=fb3(q*1.3,vec3(0.,7.,13.));float n=fb(q+w*.9)+P.y,det=fb(q*5.+3.),r=rg(q*2.2+w);float land=SS(-.004,.012,n);
   c=mix(A*.55,A,SS(-.32,-.02,n));c=mix(c,B,SS(-.045,0.,n)*.75);
   vec3 g=mix(C,D,SS(.02,.3,n*.7+r*.28+det*.35-.05));g*=.82+.5*det+.25*r;g=mix(g,D*1.12,SS(.28,.12,abs(L-.38)+.12+det*.4)*.55);g=mix(D*1.15,g,SS(0.,.02,n));
   c=mix(c,g,land);float ice=SS(.8,.86,L+det*.22+n*.12);c=mix(c,vec3(.93,.96,1.),ice);c=mix(c,vec3(.95),land*SS(.62,.8,r+n*.6)*.7);h=land*(n*.8+r*.28)+ice*.04;m=(1.-land)*(1.-ice);}
- else if(K==1){vec3 w=vec3(fb4(q*1.1),fb4(q*1.1+5.),fb4(q*1.1+11.));float n=fb(q+w),r=rg(q*1.6+w*.7),du=vn(vec3(q.x*3.,q.y*34.+w.x*22.,q.z*3.));c=mix(A,B,SS(-.25,.3,n));c=mix(c,C,SS(.55,.9,r)*.8);c=mix(c,D,SS(.05,.3,fb(q*2.4+w*1.4+30.))*.6);c*=1.+du*.16+fb(q*9.)*.3;c=mix(c,vec3(.95,.9,.85),SS(.93,.96,L+n*.06));h=n*.5-SS(.5,.95,r)*.3+du*.03;}
- else if(K==2){vec3 w=vec3(fb4(q*2.),fb4(q*2.+5.),fb4(q*2.+11.));float n=fb(q+w*.6);c=mix(A,B,SS(-.3,.25,n));float cr=0.;for(int i=0;i<3;i++){float f=1.4+float(i)*1.7;float e=abs(vn(q*f+w*.8+float(i)*19.));cr=max(cr,(1.-SS(.0,.006+.03*SS(-.1,.3,vn(q*1.3+float(i)*31.)),e))*SS(-.25,.15,vn(q*1.1+float(i)*23.+4.))*(1.-float(i)*.2));}c=mix(c,C,cr*.85);c=mix(c,D,SS(.12,.34,fb(q*1.7+40.))*.55);c*=1.+fb(q*8.)*.22;h=n*.35-cr*.12+crat(d,9.,.18)*.3;}
- else if(K==3){vec3 w=vec3(fb4(q*1.4),fb4(q*1.4+5.),fb4(q*1.4+11.));float n=fb(q+w),e=min(abs(vn(q*1.5+w*1.1)),abs(vn(q*3.1+w*1.4+9.))*1.5);float br=SS(-.22,.2,fb4(q*2.2+60.));float heat=(1.-SS(0.,.012+.022*br,e))*(.25+.7*br)+(1.-SS(0.,.16,e))*.26*br;heat=max(heat,SS(.17,.3,-n)*(.45+fb(q*5.+w*2.)*1.1));c=mix(A,B,SS(-.2,.3,n+fb(q*7.)*.5));c*=.8+fb(q*10.)*.7;c=mix(c,mix(C*.8,mix(C*1.15,D,SS(.7,1.05,heat)),SS(.1,.6,heat)),clamp(heat,0.,1.));m=clamp(heat,0.,1.);h=n*.4-m*.1;}
- else if(K==4){float n=fb(q),mar=SS(-.02,.16,fb4(q*.9+20.)),k=1.-mar*.75;float cr=crat(d,2.6,.4)*1.1+crat(d,6.5,.38)*.8*k+crat(d,15.,.34)*.7*k+crat(d,34.,.28)*.6*k;c=mix(A,B,SS(-.3,.3,n));c=mix(c,C,mar*.75);c*=1.+cr*.55+fb(q*7.)*.35;h=n*.22*k+cr*.9;}
+ else if(K==1){vec3 w=fb3(q*1.1,vec3(0.,5.,11.));float n=fb(q+w),r=rg(q*1.6+w*.7),du=vn(vec3(q.x*3.,q.y*34.+w.x*22.,q.z*3.));c=mix(A,B,SS(-.25,.3,n));c=mix(c,C,SS(.55,.9,r)*.8);c=mix(c,D,SS(.05,.3,fb(q*2.4+w*1.4+30.))*.6);c*=1.+du*.16+fb(q*9.)*.3;c=mix(c,vec3(.95,.9,.85),SS(.93,.96,L+n*.06));h=n*.5-SS(.5,.95,r)*.3+du*.03;}
+ else if(K==2){vec3 w=fb3(q*2.,vec3(0.,5.,11.));float n=fb(q+w*.6);c=mix(A,B,SS(-.3,.25,n));float cr=0.;for(int i=0;i<3*U1;i++){float f=1.4+float(i)*1.7;float e=abs(vn(q*f+w*.8+float(i)*19.));cr=max(cr,(1.-SS(.0,.006+.03*SS(-.1,.3,vn(q*1.3+float(i)*31.)),e))*SS(-.25,.15,vn(q*1.1+float(i)*23.+4.))*(1.-float(i)*.2));}c=mix(c,C,cr*.85);c=mix(c,D,SS(.12,.34,fb(q*1.7+40.))*.55);c*=1.+fb(q*8.)*.22;h=n*.35-cr*.12+crat(d,9.,.18)*.3;}
+ else if(K==3){vec3 w=fb3(q*1.4,vec3(0.,5.,11.));float n=fb(q+w),e=min(abs(vn(q*1.5+w*1.1)),abs(vn(q*3.1+w*1.4+9.))*1.5);float br=SS(-.22,.2,fb4(q*2.2+60.));float heat=(1.-SS(0.,.012+.022*br,e))*(.25+.7*br)+(1.-SS(0.,.16,e))*.26*br;heat=max(heat,SS(.17,.3,-n)*(.45+fb(q*5.+w*2.)*1.1));c=mix(A,B,SS(-.2,.3,n+fb(q*7.)*.5));c*=.8+fb(q*10.)*.7;c=mix(c,mix(C*.8,mix(C*1.15,D,SS(.7,1.05,heat)),SS(.1,.6,heat)),clamp(heat,0.,1.));m=clamp(heat,0.,1.);h=n*.4-m*.1;}
+ else if(K==4){float n=fb(q),mar=SS(-.02,.16,fb4(q*.9+20.)),k=1.-mar*.75;float cr=0.;for(int i=0;i<4*U1;i++){vec3 v=i==0?vec3(2.6,.4,1.1):i==1?vec3(6.5,.38,.8*k):i==2?vec3(15.,.34,.7*k):vec3(34.,.28,.6*k);cr+=crat(d,v.x,v.y)*v.z;}c=mix(A,B,SS(-.3,.3,n));c=mix(c,C,mar*.75);c*=1.+cr*.55+fb(q*7.)*.35;h=n*.22*k+cr*.9;}
  else if(K==5){vec3 b=vec3(d.x,0.,d.z);float tw=fb4(vec3(d.xz*2.2,d.y*5.)+S)*.09*P.y,tb=fb(vec3(d.xz*3.,d.y*16.)+S*1.7+vec3(vn(d*7.+S)*.9*P.y));float y=d.y+tw+tb*.035*P.y;float n1=vn(vec3(S.x,y*P.x,1.5)),n2=vn(vec3(S.y,y*P.x*2.7,4.5)),n3=vn(vec3(S.z,y*P.x*7.,9.5));
   vec3 sp=normalize(vec3(-.75,-.36,.55));vec3 dv=d-sp;float e=length(vec3(dv.x,dv.y*1.9,dv.z)/.27);float sw=1.-SS(.6,1.,e);if(P.z>0.&&e<1.6){float a=(1.6-e)*3.;n3+=sin(e*24.+atan(dv.y*1.9,dv.x-dv.z)*2.+tb*7.)*.22*(1.-SS(.9,1.6,e));}
   c=mix(A,B,SS(-.3,.3,n1+n2*.6));c=mix(c,C,SS(.05,.45,n2-n1*.5));c*=1.+n3*.34*P.y+tb*.34*P.y;c=mix(c,D*(1.+n3*.5),sw*.8*P.z);c=mix(c,A*.8,SS(.72,1.,L)*.5);h=0.;}
- else if(K==6){vec3 w=vec3(fb4(q*.9),fb4(q*.9+5.),fb4(q*.9+11.));vec3 z=vec3(q.x,q.y*2.6+abs(d.y)*1.8,q.z);float n=fb(z+w*1.5),n2=fb(z*2.1+w*2.6+n*1.4+8.);c=mix(A,B,SS(-.28,.3,n+n2*.5));c=mix(c,C,SS(.02,.34,n2)*.65);c=mix(c,D,SS(.1,.36,-n2-n*.4)*.55);h=(n+n2)*.09;}
- else{vec3 w=vec3(fb4(q*1.2),fb4(q*1.2+5.),fb4(q*1.2+11.));float n=fb(q*1.6+w),g=1.-abs(vn(q*13.+w*5.))*1.6,g2=1.-abs(vn(q*27.+w*7.))*1.5;c=mix(A,B,clamp(.42*g+.32*g2+n*.9,0.,1.));c=mix(c,C,SS(.12,.42,n)*.6);c=mix(c,D,SS(.29,.4,fb4(q*2.3+31.))*SS(.75,.3,L)*.85);}
+ else if(K==6){vec3 w=fb3(q*.9,vec3(0.,5.,11.));vec3 z=vec3(q.x,q.y*2.6+abs(d.y)*1.8,q.z);float n=fb(z+w*1.5),n2=fb(z*2.1+w*2.6+n*1.4+8.);c=mix(A,B,SS(-.28,.3,n+n2*.5));c=mix(c,C,SS(.02,.34,n2)*.65);c=mix(c,D,SS(.1,.36,-n2-n*.4)*.55);h=(n+n2)*.09;}
+ else{vec3 w=fb3(q*1.2,vec3(0.,5.,11.));float n=fb(q*1.6+w),g=1.-abs(vn(q*13.+w*5.))*1.6,g2=1.-abs(vn(q*27.+w*7.))*1.5;c=mix(A,B,clamp(.42*g+.32*g2+n*.9,0.,1.));c=mix(c,C,SS(.12,.42,n)*.6);c=mix(c,D,SS(.29,.4,fb4(q*2.3+31.))*SS(.75,.3,L)*.85);}
  gl_FragColor=vec4(clamp(c,0.,1.),K==0||K==3?(m>.02?.5+clamp(m,0.,1.)*.5:.5-clamp(h*.5,0.,.5)):clamp(.5+h*.5,0.,1.));}`;
 /* slope of the ground in red and green, clouds in blue, city lights in alpha */
 const PCLD=PNOI+`varying vec2 vUv;uniform vec3 S;uniform vec4 P;uniform float X,wat;uniform vec2 px;uniform sampler2D M;
 float H(vec2 u){float a=texture2D(M,u).a;return wat>0.?max(0.,.5-a):a;}
 void main(){float lo=vUv.x*6.2831853,la=(vUv.y-.5)*3.14159265;vec3 d=vec3(-cos(lo)*cos(la),sin(la),sin(lo)*cos(la)),q=d*P.x+S+50.;float r=0.;
- if(P.y>0.){vec3 w=vec3(fb4(q*.8),fb4(q*.8+5.),fb4(q*.8+11.));vec3 z=vec3(q.x,q.y*1.7,q.z);float n=fb(z+w*2.1),n2=fb(z*3.2+w*3.);r=smoothstep(.02-P.y*.22,.36-P.y*.12,n+n2*.42+.05*cos(d.y*9.));r*=.55+.6*smoothstep(-.3,.35,n2);}
+ if(P.y>0.){vec3 w=fb3(q*.8,vec3(0.,5.,11.));vec3 z=vec3(q.x,q.y*1.7,q.z);float n=fb(z+w*2.1),n2=fb(z*3.2+w*3.);r=smoothstep(.02-P.y*.22,.36-P.y*.12,n+n2*.42+.05*cos(d.y*9.));r*=.55+.6*smoothstep(-.3,.35,n2);}
  float g=0.;if(X>0.){vec3 c=d*30.;float t=smoothstep(.05,.3,fb4(d*5.+S+70.));vec3 cc=d*150.;vec3 i=floor(cc);vec3 r3=h3(i+3.);float e=length(fract(cc)-.3-.4*r3);g=(1.-smoothstep(.08,.42,e))*step(.35,r3.x)*t*1.4+t*.1;}
  vec2 sl=vec2(H(vUv+vec2(px.x,0.))-H(vUv-vec2(px.x,0.)),H(vUv+vec2(0.,px.y))-H(vUv-vec2(0.,px.y)));gl_FragColor=vec4(clamp(.5+sl*4.,0.,1.),clamp(r,0.,1.),clamp(g,0.,1.));}`;
 /* The sky of a system: a band of dust and light. N: how strong the coloured gas is. */
 const PSKY=PNOI+`varying vec2 vUv;uniform vec3 S;uniform float N;
 void main(){float lo=vUv.x*6.2831853,la=(vUv.y-.5)*3.14159265;vec3 d=vec3(-cos(lo)*cos(la),sin(la),sin(lo)*cos(la));
  float a=.62,b=.5;vec3 p=vec3(d.x,d.y*cos(a)-d.z*sin(a),d.y*sin(a)+d.z*cos(a));p=vec3(p.x*cos(b)+p.y*sin(b),-p.x*sin(b)+p.y*cos(b),p.z);
- float az=atan(p.z,p.x),core=max(0.,cos(az+1.1));vec3 w=vec3(fb4(p*2.4+S),fb4(p*2.4+S+7.),fb4(p*2.4+S+15.));float n=fb(p*3.1+w*1.2+S),y=p.y+w.x*.10;
+ float az=atan(p.z,p.x),core=max(0.,cos(az+1.1));vec3 w=fb3(p*2.4+S,vec3(0.,7.,15.));float n=fb(p*3.1+w*1.2+S),y=p.y+w.x*.10;
  float wd=.13+.12*core,band=exp(-y*y/(wd*wd)),dust=smoothstep(.0,.42,rg(p*2.6+w*1.4+S)-.32)*exp(-y*y/(wd*wd*.35));
  vec3 c=mix(vec3(.20,.27,.46),vec3(.62,.44,.28),core*core)*band*(.20+.36*core)*(.65+1.5*max(n+.18,0.));c*=1.-.72*dust;c+=vec3(.36,.12,.17)*pow(max(fb(p*2.2+S+33.)+.12,0.),2.)*band*1.1;
  c+=vec3(.05,.16,.18)*pow(max(fb(p*1.3+w*.8+S+60.)+.1,0.),2.)*1.3*N+vec3(.16,.08,.26)*pow(max(fb(p*1.2+w*.7+S+90.)+.08,0.),2.)*1.4*N;
@@ -2940,28 +2943,36 @@ const hx3=h=>new THREE.Vector3((h>>16)/255,(h>>8&255)/255,(h&255)/255),sdV=s=>ne
 let PG=null;const pg=()=>{if(PG)return PG;const T=THREE,qs=new T.Scene(),q=new T.Mesh(keep(new T.PlaneGeometry(2,2)),null);q.frustumCulled=false;qs.add(q);return PG={qs,q,qc:new T.OrthographicCamera(-1,1,1,-1,0,1),big:keep(new T.SphereGeometry(1,96,64)),small:keep(new T.SphereGeometry(1,32,20)),m:new T.Matrix4(),r:new T.Quaternion(),c:new T.Vector3(),v:new T.Vector3()}};
 /* Painted pictures per renderer: key -> render target. PJOB: strips still to paint. */
 const PPIC=new Map();let PJOB=[];
+/* PQ: whole pictures that still wait for their first paint. PMAT: the painting materials of each renderer, one per recipe. They stay, so that no shader is translated twice. */
+let PQ=[];const PMAT=new Map();
 const pics=rn=>{let m=PPIC.get(rn);if(!m)PPIC.set(rn,m=new Map());return m};
 /* How wide the big version is: phones and slow machines get smaller ones. */
 const paintW=()=>GQ<1?512:GQ<3||matchMedia('(pointer:coarse)').matches?1024:2048;
 /* mode: '' wraps around with mipmaps, 'sky' without, 'puff' does not wrap */
 function picNew(rn,key,W,H,mode){const T=THREE,mm=mode!='sky',rt=new T.WebGLRenderTarget(W,H,{generateMipmaps:false,minFilter:mm?T.LinearMipmapLinearFilter:T.LinearFilter,magFilter:T.LinearFilter,wrapS:mode=='puff'?T.ClampToEdgeWrapping:T.RepeatWrapping,depthBuffer:false,stencilBuffer:false});rt.mm=mm;rt.texture.anisotropy=mm?Math.min(2,rn.capabilities.getMaxAnisotropy()):1;rt.key=key;pics(rn).set(key,rt);return rt}
-const picMat=(fs,un)=>new THREE.ShaderMaterial({vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:fs,uniforms:Object.fromEntries(Object.entries(un).map(([k,v])=>[k,{value:v}])),depthTest:false,depthWrite:false,blending:THREE.NoBlending});
+/* u.K picks the surface: a shader of its own for each, because one with all of them takes Windows far too long to translate. */
+const picHas=(rn,fs,un)=>{const m=PMAT.get(rn);return !!m&&m.has(fs+(un.K||0))};
+function picMat(rn,fs,un){let m=PMAT.get(rn);if(!m)PMAT.set(rn,m=new Map());const id=fs+(un.K||0);let t=m.get(id);
+ if(!t)m.set(id,t=new THREE.ShaderMaterial({vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:fs,defines:{K:un.K||0},uniforms:{U1:{value:1}},depthTest:false,depthWrite:false,blending:THREE.NoBlending}));
+ for(const k in un)if(k!='K')(t.uniforms[k]=t.uniforms[k]||{}).value=un[k];t.uniformsNeedUpdate=true;return t}
 /* Paint strip i of n. */
-function picPaint(rn,rt,mt,i,n){const g=pg(),o=rn.getRenderTarget(),ac=rn.autoClear,H=rt.height,y=Math.floor(H*i/n);g.q.material=mt;rn.autoClear=false;rt.scissorTest=true;rt.scissor.set(0,y,rt.width,Math.ceil(H*(i+1)/n)-y);rt.texture.generateMipmaps=rt.mm&&i==n-1;rn.setRenderTarget(rt);rn.render(g.qs,g.qc);rn.setRenderTarget(o);rn.autoClear=ac;if(i==n-1)mt.dispose()}
-function pic(rn,key,W,H,fs,un,mode){const o=pics(rn).get(key);if(o)return o;const rt=picNew(rn,key,W,H,mode);picPaint(rn,rt,picMat(fs,un),0,1);return rt}
+function picPaint(rn,rt,fs,un,i,n){const mt=picMat(rn,fs,un),g=pg(),o=rn.getRenderTarget(),ac=rn.autoClear,H=rt.height,y=Math.floor(H*i/n);g.q.material=mt;rn.autoClear=false;rt.scissorTest=true;rt.scissor.set(0,y,rt.width,Math.ceil(H*(i+1)/n)-y);rt.texture.generateMipmaps=rt.mm&&i==n-1;rn.setRenderTarget(rt);rn.render(g.qs,g.qc);rn.setRenderTarget(o);rn.autoClear=ac}
+/* The first use of a recipe makes the browser translate its shader, which can take a good part of a second. So the picture starts in one plain colour and is painted in one of the next frames, at most one new shader per frame. */
+const PFILL='precision highp float;uniform vec4 c;void main(){gl_FragColor=c;}';
+function pic(rn,key,W,H,fs,un,mode){const o=pics(rn).get(key);if(o)return o;const rt=picNew(rn,key,W,H,mode);if(picHas(rn,fs,un)&&!PQ.some(q=>q.rn===rn))picPaint(rn,rt,fs,un,0,1);else{picPaint(rn,rt,PFILL,{c:fs==PSURF?new THREE.Vector4(un.A.x*.5+un.B.x*.5,un.A.y*.5+un.B.y*.5,un.A.z*.5+un.B.z*.5,.5):fs==PCLD?new THREE.Vector4(.502,.502,0,0):new THREE.Vector4(0,0,0,0)},0,1);PQ.push({rn,rt,fs,un})}return rt}
 const surfU=(K,sd)=>({K:K.k,S:sdV(sd),A:hx3(K.p[0]),B:hx3(K.p[1]),C:hx3(K.p[2]),D:hx3(K.p[3]),P:new THREE.Vector4(K.q[0],K.q[1]||0,K.q[2]||0,0)}),
  cldU=(K,sd,W,M,city)=>({M,wat:K.k==0||K.k==3?1:0,px:new THREE.Vector2(1/W,2/W),S:sdV(sd),P:new THREE.Vector4(K.cl[0],K.cl[1],0,0),X:city?1:0});
 /* Both pictures of a planet. u: its uniforms. W>512 starts small and queues the rest. */
 function planetPics(rn,K,kd,sd,city,W,u){const key=w=>kd+sd+(city?'c':'')+'/'+w,P=pics(rn),done=P.get(key(W)+'c'),w=done?W:Math.min(W,512);
  const M=pic(rn,key(w)+'m',w,w/2,PSURF,surfU(K,sd)),C=pic(rn,key(w)+'c',w,w/2,PCLD,cldU(K,sd,w,M.texture,city)),set=(m,c,w)=>{u.M.value=m.texture;u.C.value=c.texture;u.rel.value=u.rel.k*w/2048;u.keys=[m.key,c.key]};set(M,C,w);
- if(w<W)PJOB.push({rn,u,i:0,step(){const n=8;if(!this.i)this.m=picNew(rn,key(W)+'m',W,W/2,''),this.t=picMat(PSURF,surfU(K,sd));if(this.i<n)picPaint(rn,this.m,this.t,this.i,n);else{if(this.i==n)this.c=picNew(rn,key(W)+'x',W,W/2,''),this.t=picMat(PCLD,cldU(K,sd,W,this.m.texture,city));picPaint(rn,this.c,this.t,this.i-n,n)}
+ if(w<W)PJOB.push({rn,u,i:0,step(){const n=8;if(!this.i)this.m=picNew(rn,key(W)+'m',W,W/2,'');if(this.i<n)picPaint(rn,this.m,PSURF,surfU(K,sd),this.i,n);else{if(this.i==n)this.c=picNew(rn,key(W)+'x',W,W/2,'');picPaint(rn,this.c,PCLD,cldU(K,sd,W,this.m.texture,city),this.i-n,n)}
    if(++this.i<2*n)return false;P.delete(this.c.key);P.set(this.c.key=key(W)+'c',this.c);set(this.m,this.c,W);return true}})}
-/* Once per frame, before the scene is drawn: one more strip. */
-function paintStep(rn){const j=PJOB.find(j=>j.rn===rn);if(!j)return;let end=true;try{end=j.step()}catch(e){}if(end)PJOB=PJOB.filter(x=>x!==j)}
+/* Once per frame, before the scene is drawn: the waiting pictures up to the first new shader, or else one more strip. */
+function paintStep(rn){if(PQ.some(q=>q.rn===rn)){let fresh=false;while(!fresh){const q=PQ.find(q=>q.rn===rn);if(!q)break;PQ=PQ.filter(x=>x!==q);fresh=!picHas(rn,q.fs,q.un);picPaint(rn,q.rt,q.fs,q.un,0,1)}return}const j=PJOB.find(j=>j.rn===rn);if(!j)return;let end=true;try{end=j.step()}catch(e){}if(end)PJOB=PJOB.filter(x=>x!==j)}
 /* Free the pictures that nothing under these parts shows any more. A half painted planet that is gone stops here. */
 function picSweep(rn,...L){const use=new Set(),U=new Set();for(const g of L)if(g)g.traverse(o=>{const u=o.material&&o.material.uniforms;if(u&&u.keys){U.add(u);for(const k of u.keys)use.add(k)}for(const k of o.userData.pics||[])use.add(k)});
- PJOB=PJOB.filter(j=>{if(j.rn!==rn||U.has(j.u)){if(j.rn===rn)for(const t of [j.m,j.c])if(t)use.add(t.key);return true}return false});for(const [k,t] of pics(rn))if(!use.has(k)){t.dispose();pics(rn).delete(k)}}
-function picDrop(rn){PJOB=PJOB.filter(j=>j.rn!==rn);for(const t of pics(rn).values())t.dispose();PPIC.delete(rn)}
+ PJOB=PJOB.filter(j=>{if(j.rn!==rn||U.has(j.u)){if(j.rn===rn)for(const t of [j.m,j.c])if(t)use.add(t.key);return true}return false});for(const [k,t] of pics(rn))if(!use.has(k)){t.dispose();pics(rn).delete(k)}PQ=PQ.filter(q=>q.rn!==rn||pics(rn).get(q.rt.key)===q.rt)}
+function picDrop(rn){PQ=PQ.filter(q=>q.rn!==rn);for(const t of (PMAT.get(rn)||new Map()).values())t.dispose();PMAT.delete(rn);PJOB=PJOB.filter(j=>j.rn!==rn);for(const t of pics(rn).values())t.dispose();PPIC.delete(rn)}
 /* A wide camera stretches balls near the edge of the picture into eggs. Shear each part around its own centre so that it is drawn as if seen straight on. */
 const RND={};function roundOff(m){m.onBeforeRender=(rn,sc,cam)=>{const T=THREE,q=RND.a||(RND.a=new T.Matrix4(),RND.b=new T.Matrix4(),RND.v=new T.Vector3(),RND.a);const v=RND.v.setFromMatrixPosition(m.matrixWorld).applyMatrix4(cam.matrixWorldInverse);if(v.z>-1)return;const a=v.x/v.z,b=v.y/v.z;
  q.set(1,0,a,-a*v.z,0,1,b,-b*v.z,0,0,1,0,0,0,0,1);RND.b.copy(cam.matrixWorldInverse).premultiply(q).premultiply(cam.matrixWorld);m.matrixWorld.premultiply(RND.b)};return m}
