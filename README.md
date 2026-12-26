@@ -55,8 +55,8 @@ export and import as a file. `readSave()` takes all markup out of an imported fi
 ## Battle statistics
 
 `hurt()` books every hit through `credit()` into `u.sc`: damage by module, taken by shield
-and hull, dodged, shot down, decoyed. `rptHtml()` shows it after every battle, both fleets in
-one scale. `keepRec()` adds real battles, never simulated ones, to `s.rec` on the ship: kills,
+and hull, dodged, shot down, decoyed. `rptHtml()` shows both fleets in one
+scale: behind the button Battle report after a real battle, at once in the simulator. `keepRec()` adds real battles, never simulated ones, to `s.rec` on the ship: kills,
 assists and the last five loadouts, shown under Record in the ship's page. Damage per gun
 needs the module: pass it as the last arguments of a new `hurt()` call.
 

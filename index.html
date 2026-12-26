@@ -2383,7 +2383,9 @@ function finishBattle(){if(BT.ctx.drill)return drillEnd();if(BT.ctx.sim)return s
  if(lost.length)L.push($t`<span class="red">Lost:</span> ${lost.join(', ')}`);
  if(gl)L.push($t`<span class="amb">${GNR[G.fa]}</span> is wounded. No fleet orders for ${BAL.gen.hurt} days.`);
  for(const c of sick)L.push($t`<span class="amb">${c.n}</span> was pulled from the wreck, wounded. Fit to fly again in ${BAL.cap.hurt} days.`);
- L.push(rptHtml(B));BT.next=next;save();btResult(head,res=='win',L);$('#btCtl').classList.add('wide')}
+ BT.next=next;save();BT.end=[head,res=='win',L];endCard()}
+/* The closing panel of a real battle: the outcome, and the statistics behind a button. */
+function endCard(rep){const [h,g,L]=BT.end,go=$t('<button class="btn pri" data-a="endbattle">Continue</button>');if(rep)btResult($t('Battle report'),g,[rptHtml(BT.B)],$t('<button class="btn" data-a="rept" data-v="">Back</button>')+go);else btResult(h,g,L,$t('<button class="btn" data-a="rept" data-v="1">Battle report</button>')+go);const c=$('#btCtl');c.classList.toggle('wide',!!rep);c.scrollTop=0}
 /* The closing panel of a battle. */
 function btResult(head,good,L,btns){$('#btL').innerHTML=$('#btR').innerHTML=$('#helm').innerHTML='';$('#whl').hidden=true;$('#btStat').hidden=true;$('#btCtl').className='res glass';$('#btCtl').innerHTML=`<h3 class="${good?'amb':'red'}">${head}</h3>${L.map(l=>`<p>${l}</p>`).join('')}<div class="row end">${btns||$t('<button class="btn pri" data-a="endbattle">Continue</button>')}</div>`;if(R3)drawBattle()}
 /* One ship left and no money for a second: the starbase signs one over, now and then. */
@@ -2760,7 +2762,7 @@ const ACT={
  simcopy(){simCopy();simUI()},
  simgen(v){simGen(+v);simUI()},
  simgo(){simGo()},simagain(){simGo(1)},
- simedit(){simRest();simClear();simUI()},simdone(){simRest();simClear();renderAll()},
+ simedit(){simRest();simClear();simUI()},simdone(){simRest();simClear();renderAll()},rept(v){if(BT&&BT.end)endCard(!!v)},
  simre(){const k=BT.ctx.back;simClear();reGo(k)},simreal(){const k=BT.ctx.back;simClear();startBattle(k.enemy,k.ctx)},
  rehearse(){rehearse()},
  side(f){closeSheet();TUT=null;if(NEWSLOT!=null){save();SLOT=NEWSLOT;NEWSLOT=null;try{localStorage.setItem(SKEY,SLOT)}catch(e){}}newGame(+f);YFA=+f;tutNew();renderAll()},

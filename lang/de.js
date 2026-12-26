@@ -849,6 +849,7 @@ window.LANG_DE={
 "{0} battle{1} · <b class=\"amb\">{2}</b> · {3} damage dealt, {4} taken":"{0} {1?Kämpfe|Kampf} · <b class=\"amb\">{2}</b> · {3} Schaden verursacht, {4} erlitten",
 "Damage per minute of fighting. Avoided: dodged, shot down or decoyed, roughly. Enemies differ from battle to battle, so for a fair test let two loadouts fight the same enemy in the battle simulator.":"Schaden pro Kampfminute. Vermieden: ausgewichen, abgeschossen oder abgelenkt, grob geschätzt. Die Gegner sind jedes Mal andere. Für einen fairen Vergleich lass zwei Ausrüstungen im Kampfsimulator gegen denselben Gegner antreten.",
 "No battles on record yet. After each real battle this page adds up what the ship did, for every loadout it flew.":"Noch keine Kämpfe verzeichnet. Nach jedem echten Kampf zählt diese Seite zusammen, was das Schiff geleistet hat, für jede geflogene Ausrüstung.",
+"Battle report":"Kampfbericht",
 "Simulation won":"Simulation gewonnen",
 "Simulation ended":"Simulation beendet",
 "Simulation lost":"Simulation verloren",
