@@ -20,9 +20,22 @@ crew, fortresses quieten the neighbourhood. Attacks are announced days ahead. A 
 nobody defends goes dark until you take it back. The later research steps need a
 laboratory at a base of your own.
 
+The big hulls are opened by conquest (`BAL.base.ladder`): the first place you turn into
+a base allows Heavy Hulls, the second Fleet Link, the third Siege Lances and Carrier
+Decks. A base you lose later still counts.
+
 Stations are real targets in battle: a core, a shield generator and modules that can
 be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
 `crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
+
+## Simulator and campaigns
+
+Menu, Battle simulator: any ships, sides and upgrades against any others (`SIM`). The
+button Rehearse, before a real fight, plays it with copies; enemy upgrades stay hidden.
+Both run as `startBattle` with `ctx.sim` and never write to the campaign `G`.
+
+Menu, Campaigns: three campaigns side by side in the browser, each saves itself, with
+export and import as a file. `readSave()` takes all markup out of an imported file.
 
 ## Captains
 
@@ -104,6 +117,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
     node tests/manoeuvres.js   # do Get behind and Fly-by pay, against no orders at all?
     node tests/broadside.js    # do the long ships fight better side-on than bow on?
+    node tests/simulator.js    # simulator, rehearsal and campaign slots leave the campaign alone (add `phone`)
     node tests/speed.js        # draw commands per frame, and do old ship models leave the graphics card?
     node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back

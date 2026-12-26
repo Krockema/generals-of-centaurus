@@ -41,17 +41,19 @@ const mend=()=>typeof lit!='function'?null:bases().filter(lit).sort((a,b)=>hops(
 const strong=()=>G.fleet.length>=5&&crewOf(G.fleet)>=(G.fa==0?14:13);
 /* Bases: claim what lies on the way, fit a laboratory first, defend when the attack can be reached in time, take lost ones back. */
 const LOD0=['lab','yard','guns','depot','patrol'],fitBase=s=>{for(const [i,m] of s.bs.m.entries()){if(m&&m.off)ACT.bfix(i);if(!m){const k=LOD0.find(k=>!s.bs.m.some(m=>m&&m.k==k)&&(['lab','yard'].includes(k)||G.data>8)&&(k!='lab'||!bases().some(b=>b.bs.m.some(m=>m&&m.k=='lab'))));if(k)ACT.bmod(i+':'+k)}}if(modOn(s,'lab'))study()};
-const study=()=>{for(let i=0;i<12;i++){const k=REQ.find((k,i)=>(G.res[k]||0)<REQ.slice(0,i+1).filter(x=>x==k).length&&(typeof needLab!='function'||!needLab(k))&&(typeof fewB!='function'||!fewB(k)));if(!k||G.data<(typeof rCost=='function'?rCost(k):RS[k].cost(G.res[k]||0)))break;ACT.research(k)}};
+const study=()=>{for(let i=0;i<12;i++){const k=REQ.find((k,i)=>(G.res[k]||0)<REQ.slice(0,i+1).filter(x=>x==k).length&&(typeof needLab!='function'||!needLab(k))&&(typeof fewB!='function'||!fewB(k)));if(!k||G.data-keepD(k)<(typeof rCost=='function'?rCost(k):RS[k].cost(G.res[k]||0)))break;ACT.research(k)}};
 const baseTurn=av=>{const s=cur();if(G.raid==null&&G.raidD!=null||G.raid){const had=bases().filter(lit).length;tickRaid();if(G.raid&&!C.rs){C.rs=G.raid;C.raids++}if(!G.raid)C.rs=null;if(bases().filter(lit).length<had)C.fell++;if(cur()!==s||!G.fleet.length)return true}
  const q=G.raid&&sys(G.raid.s),ow=ownBase();if(q){const n=G.raid.d-G.day,w=wayDays(q);if(ow==q){fitBase(q);repair();ACT.waitraid();C.def++;return true}if(w<=n&&w>=n-6&&av>.6&&G.fuel>10){if(q.id==G.cur){fly(q.bs.p);return true}if(route(G.cur,q.id))return go(q.id)}}
  if(ow&&C.fd!=G.cur+'.'+G.day){C.fd=G.cur+'.'+G.day;fitBase(ow);repair();if(modOn(ow,'yard')){shop(ow);repair()}capts(1)}
  if(s.bs&&s.bs.dark&&av>.85&&strong()){if(G.pos!=s.bs.p){fly(s.bs.p);return true}const e0=s.bs.dark;retake();if(!s.bs.dark)C.re++;return true}
- if(siteOf(s,G.pos)&&!claimNo()&&(!ready()||needB()||${+(process.env.LATE||0)})&&(G.res.cmd||0)>=(needB()?1:2)&&av>.85&&G.fleet.length>=3&&!s.cl){C.cl=null;claim();const b=C.cl&&C.cl.find(x=>x.p);if(!b||s.cl&&est(s.cl.e)<.5)(C.no=C.no||{})[s.id]=G.day+25;if(b&&(!s.cl||est(s.cl.e)>=.5)){const k=bases().length;b.fn();if(bases().length>k){C.bases++;if(C.b1==null)C.b1=G.day;fitBase(s)}}MODE='none';return true}
- /* The next hull needs more bases: go to the nearest place that allows one, not more than four jumps away. */
- {const need=needB();if(need&&av>.85&&G.fleet.length>=3&&!claimNo()&&!G.raid&&G.fuel>14){const o=G.sys.flatMap(x=>x.visited&&!(C.no&&C.no[x.id]>G.day)?x.pl.map((p,i)=>({x,i,h:x.id==G.cur?0:(route(G.cur,x.id)||{path:{length:99}}).path.length})).filter(o=>o.h<5&&siteOf(x,o.i)&&!(x.id==G.cur&&o.i==G.pos)):[]).sort((a,b)=>a.h-b.h)[0];if(o){C.lab='to a base';return o.h?go(o.x.id):fly(o.i)}}}
+ if(siteOf(s,G.pos)&&!claimNo()&&!(C.no&&C.no[s.id]>G.day)&&(!ready()||needB()||${+(process.env.LATE||0)})&&(G.res.cmd||0)>=(needB()?1:2)&&av>.85&&G.fleet.length>=3){C.cl=null;claim();const b=C.cl&&C.cl.find(x=>x.p);if(!b||s.cl&&est(s.cl.e)<.5)(C.no=C.no||{})[s.id]=G.day+25;if(b&&(!s.cl||est(s.cl.e)>=.5)){const k=bases().length;b.fn();if(bases().length>k){C.bases++;if(C.b1==null)C.b1=G.day;fitBase(s)}}MODE='none';return true}
+ /* The next hull needs more bases: go to the nearest place that allows one, not more than three jumps away and rather close to home, where they are weaker. */
+ {const need=needB();if(need&&av>.85&&(G.res.cmd||0)>=1&&G.fleet.length>=3&&!claimNo()&&!G.raid&&G.fuel>14){const o0=G.sys.flatMap(x=>x.visited&&!(C.no&&C.no[x.id]>G.day)?x.pl.map((p,i)=>({x,i,h:x.id==G.cur?0:(route(G.cur,x.id)||{path:{length:99}}).path.length})).filter(o=>(o.h<4||C.bt&&C.bt.s==x.id)&&siteOf(x,o.i)&&!(x.id==G.cur&&o.i==G.pos)):[]),n0=o0.slice().sort((a,b)=>a.h+a.x.depth*.7-b.h-b.x.depth*.7)[0],f=C.bt&&o0.find(q=>q.x.id==C.bt.s&&q.i==C.bt.i),o=f||n0;C.bt=o&&{s:o.x.id,i:o.i};if(o){C.lab='to a base';if(o.h)return go(o.x.id);fly(o.i);return true}}}
  return false};
+/* Data put aside: the first two steps of quarters come first, then the next claim. */
+const keepD=k=>needB()&&(G.res.cmd||0)>=1&&k!='hullD'&&k!='hullK'&&k!='hullA'?BAL.base.claim[Math.min(bases().length,2)]:0;
 /* How many more bases the next hull on the list needs. */
-const needB=()=>{if(typeof fewB!='function')return 0;const k=REQ.find((k,i)=>BAL.base.ladder[k]&&!G.res[k]);return k?Math.max(0,BAL.base.ladder[k]-bases().length):0};
+const needB=()=>{if(typeof fewB!='function')return 0;const k=REQ.find((k,i)=>BAL.base.ladder[k]&&!G.res[k]);return k?Math.max(0,fewB(k)):0};
 /* Is everything for the last battle there, apart from a full and mended fleet? */
 const ready=()=>G.fa==2?!!G.seed||G.ppl>=SEEDCREW&&G.day>=(G.seedDay||0):(G.res.cmd||0)>=3&&(G.fa==0||G.asm>=ASM);
 const turn=()=>{capts(0);const s=cur(),av=G.fleet.reduce((a,x)=>a+x.hp/stats(x).maxHp,0)/G.fleet.length,b=base();C.peak=Math.max(C.peak,power(G.fleet));if(C.wd!=null&&power(G.fleet)>=.7*C.wp){C.back.push(G.day-C.wd);C.wd=null}
@@ -60,7 +62,7 @@ const turn=()=>{capts(0);const s=cur(),av=G.fleet.reduce((a,x)=>a+x.hp/stats(x).
  if(s.type=='base'&&atF()&&(av<.6)){for(let i=0;i<2;i++)G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});G.day+=2;tickCrew();C.idle+=2;C.bd=-1;return}
  if((av<.6||G.fuel<8)&&s.type!='base'){const o=mend();if(o&&G.fuel>=8&&hops(G.cur,o.id)<hops(G.cur,b.id)){if(o.id!=G.cur){if(go(o.id))return}else if(G.pos!=o.bs.p)return fly(o.bs.p);else{fitBase(o);const c0=G.cr;repair();if(modOn(o,'yard'))shop(o);if(G.cr<c0)return}}if(!go(b.id))jump(s.links.find(l=>sys(l).visited)||s.links[0]);return}
  /* A ship is missing, and money and crew for it are there: go to the nearest yard. */
- if(s.type!='base'&&av>=.6&&G.fuel>=8&&G.day-(C.sd||0)>6&&nextShip()){const y=yardAt();if(y){C.lab='shopping';if(y.id==G.cur){if(G.pos!=y.bs.p)return fly(y.bs.p);C.sd=G.day;shop(y);repair()}else{if(go(y.id))return}}}
+ if(s.type!='base'&&av>=.6&&G.fuel>=8&&G.day-(C.sd||0)>6&&nextShip()){const y=yardAt();if(y){C.lab='shopping';if(y.id==G.cur){const yp=y.bs?y.bs.p:y.fb;if(G.pos!=yp)return fly(yp);C.sd=G.day;shop(y);repair()}else{if(go(y.id))return}}}
  if(!G.end&&strong()&&av>.85){const goalT=G.fa==0?G.sys.find(s=>s.type=='lair'):G.fa==2?cradle():null;
   if(G.fa==3&&G.asm>=ASM&&(G.res.cmd||0)>=3&&s.type=='base'){C.tries++;return ACT.converge()}
   if(G.fa==2&&!G.seed&&G.ppl>=SEEDCREW&&G.day>=(G.seedDay||0)){if(G.cur==0){ACT.wake();return}return go(0)}
