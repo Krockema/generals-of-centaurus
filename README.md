@@ -64,6 +64,15 @@ Numbers are `BAL.gen`, `s.gen` on the command ship is the order.
 
 Captains' numbers are `BAL.cap`, texts and suitable ships are `CPT`, `s.cpt` on a ship is its captain.
 
+## German and English
+
+Menu, Deutsch / English. The first visit follows the browser's language. The English texts stand in
+`index.html`, the German ones in `lang/de.js`, which only loads for German.
+
+A new text goes through `$t('…')` or `` $t`… ${x} …` `` and gets a line in `lang/de.js`: left the English
+text with `{0}`, `{1}` for its `${}` parts, right the German one. Keep whole sentences together. Texts in
+the `SIM` tables only need the line. `node tests/language.js` lists what is missing.
+
 ## Run it
 
 The game needs a web server, because it loads the ship models as files:
@@ -76,6 +85,7 @@ connection. Progress is saved in the browser.
 ## What is where
 
 - `index.html`: the whole game (markup, styles, script)
+- `lang/de.js`: the German texts
 - `models/`: ship models the game loads (glTF as JSON)
 - `sounds/`: the effects pack, how it is mixed, and where every recording comes from
 - `ships/foundry/`: the Foundry fleet (prefix `f_`), generated with Python and numpy:
@@ -119,6 +129,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     node tests/broadside.js    # do the long ships fight better side-on than bow on?
     node tests/simulator.js    # simulator, rehearsal and campaign slots leave the campaign alone (add `phone`)
     node tests/loading.js      # what shows while ship models load, and when a file is missing (add `phone`)
+    node tests/language.js     # plays through the German version: missing texts, too long texts, switching (add `phone`)
     node tests/speed.js        # draw commands per frame, and do old ship models leave the graphics card?
     node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
