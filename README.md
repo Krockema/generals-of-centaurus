@@ -28,6 +28,15 @@ Stations are real targets in battle: a core, a shield generator and modules that
 be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
 `crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
 
+## Planets, suns and sky
+
+No picture files: the graphics card paints each surface once from noise (`PSURF`, `PCLD`,
+`PSKY`, `PPUF`) and reuses it. What a planet looks like follows from its type and its
+seed `p.sd` (`kindOf()`, `ringK()`, `moonsOf()`, `twinSun()`), so it is never saved.
+Looks are the table `PKIND`; `SKYL` holds where the light comes from. `paintW()` picks
+the size (2048 dots, 1024 on phones, 512 on slow machines), `paintStep()` paints the big version in
+strips, `picSweep()` frees what no longer shows.
+
 ## Simulator and campaigns
 
 Menu, Battle simulator: any ships, sides and upgrades against any others (`SIM`). The
@@ -131,6 +140,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     node tests/simulator.js    # simulator, rehearsal and campaign slots leave the campaign alone (add `phone`)
     node tests/loading.js      # what shows while ship models load, and when a file is missing (add `phone`)
     node tests/language.js     # plays through the German version: missing texts, too long texts, switching (add `phone`)
+    node tests/planets.js      # paints every kind of planet, sun and sky, with pictures (add `phone`)
     node tests/speed.js        # draw commands per frame, and do old ship models leave the graphics card?
     node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
