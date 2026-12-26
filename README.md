@@ -42,9 +42,9 @@ for some days, not dead.
 A general comes aboard with the command ship (Lodestar or Command Cruiser), takes no
 captain's place, and gives the whole fleet one order per battle, chosen before it starts:
 
-- Attack, "Breach": when an enemy shield breaks, the fleet does 30% more damage to that ship for 6 seconds, once per enemy. Your own shields recharge at half speed.
-- Defence, "Reactor overload": once per ship, a deadly hit or a fast loss of hull does not kill, and half the shield jumps back. That ship cannot fire for 5 seconds and its shield never recharges again.
-- Manoeuvre: engine burn and fly-by are ready again twice as fast.
+- Attack, "Breach": when an enemy shield breaks, the fleet turns its guns on that ship and does 30% more damage to it for 6 seconds, once per enemy. Your own shields recharge at half speed.
+- Defence, "Reactor overload": once per ship, a deadly hit or a fast loss of hull does not kill, and half the shield jumps back (at least a fifth of the hull, for the Foundry's thin shields). That ship cannot fire for 5 seconds and its shield never recharges again.
+- Manoeuvre, "On their tail": a ship that hits an enemy from behind does 35% more damage for 6 seconds, again after 14. Engine burn and fly-by are ready again twice as fast.
 
 Each side's general is better at one of them. The order ends when the command ship is lost.
 Numbers are `BAL.gen`, `s.gen` on the command ship is the order.
