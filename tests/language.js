@@ -26,7 +26,8 @@ await ev(()=>{G.fleet=[newShip('lod',0),newShip('int',0),newShip('int',0),newShi
 await ev(()=>{BT.sel=[mineAll()[0].id];ACT.fight();__adv(2000,100);BT.paused=true;renderBtCtl()});await look('battle');
 for(const k of ['rng','pwr'])await ev(k=>{ACT.pop&&ACT.pop(k)},k),await look('battle-'+k);
 ok('calls in battle',await ev(()=>[shout('SHIELD DOWN'),shout('LETZTES WORT'),shout('GATLING OUT'),shout('RETURNING 3 ROCKETS')].join()=='Schild unten,Letztes Wort,Gatling ausgefallen,3 Raketen zurück'),await ev(()=>[shout('LETZTES WORT'),shout('RETURNING 3 ROCKETS')]));
-await ev(()=>{for(const u of BT.B.u)if(u.side)u.alive=false;BT.B.over='win';BT.done=true;finishBattle()});await look('battle-won');await ev(()=>ACT.endbattle());
+await ev(()=>{for(const u of BT.B.u)if(u.side)u.alive=false;BT.B.over='win';BT.done=true;finishBattle()});await look('battle-won');await ev(()=>ACT.rept('1'));await look('battle-report');await ev(()=>document.querySelectorAll('#btCtl details').forEach(e=>e.open=true));await look('battle-report-open');await ev(()=>ACT.endbattle());
+await ev(()=>{G.cur=G.sel=0;G.pos=cur().fb});await act('dock');await ev(()=>{ACT.fitship(G.fleet[0].id);SV='rec';renderAll()});await look('ship-record');await ev(()=>{closeSheet();MODE='none';renderAll()});
 /* there and back again */
 const m0=await ev(()=>{G.missions=[];const all=[];for(let i=0;i<12;i++)all.push(...genMissions(sys(0),4));G.missions=['bounty','escort','survey','courier','haul','patrol'].map(t=>all.find(m=>m.type==t)).filter(Boolean);log($t`Arrived at ${'Sarn'}.`);save();return G.missions.map(m=>m.title+' | '+m.desc)});
 const EN=/\b(the|with|your|ship|from|and|near|them|within)\b/i,DEU=/\b(der|die|das|und|nach|bei|eine?n?|zurück)\b/i;ok('contracts in German',!m0.some(t=>EN.test(t)),m0.filter(t=>EN.test(t)));
