@@ -46,8 +46,12 @@ const baseTurn=av=>{const s=cur();if(G.raid==null&&G.raidD!=null||G.raid){const 
  const q=G.raid&&sys(G.raid.s),ow=ownBase();if(q){const n=G.raid.d-G.day,w=wayDays(q);if(ow==q){fitBase(q);repair();ACT.waitraid();C.def++;return true}if(w<=n&&w>=n-6&&av>.6&&G.fuel>10){if(q.id==G.cur){fly(q.bs.p);return true}if(route(G.cur,q.id))return go(q.id)}}
  if(ow&&C.fd!=G.cur+'.'+G.day){C.fd=G.cur+'.'+G.day;fitBase(ow);repair();if(modOn(ow,'yard')){shop(ow);repair()}capts(1)}
  if(s.bs&&s.bs.dark&&av>.85&&strong()){if(G.pos!=s.bs.p){fly(s.bs.p);return true}const e0=s.bs.dark;retake();if(!s.bs.dark)C.re++;return true}
- if(siteOf(s,G.pos)&&!claimNo()&&(!ready()||${+(process.env.LATE||0)})&&(G.res.cmd||0)>=2&&av>.85&&G.fleet.length>=3&&!s.cl){C.cl=null;claim();const b=C.cl&&C.cl.find(x=>x.p);if(b&&(!s.cl||est(s.cl.e)>=.5)){const k=bases().length;b.fn();if(bases().length>k){C.bases++;if(C.b1==null)C.b1=G.day;fitBase(s)}}MODE='none';return true}
+ if(siteOf(s,G.pos)&&!claimNo()&&(!ready()||needB()||${+(process.env.LATE||0)})&&(G.res.cmd||0)>=(needB()?1:2)&&av>.85&&G.fleet.length>=3&&!s.cl){C.cl=null;claim();const b=C.cl&&C.cl.find(x=>x.p);if(!b||s.cl&&est(s.cl.e)<.5)(C.no=C.no||{})[s.id]=G.day+25;if(b&&(!s.cl||est(s.cl.e)>=.5)){const k=bases().length;b.fn();if(bases().length>k){C.bases++;if(C.b1==null)C.b1=G.day;fitBase(s)}}MODE='none';return true}
+ /* The next hull needs more bases: go to the nearest place that allows one, not more than four jumps away. */
+ {const need=needB();if(need&&av>.85&&G.fleet.length>=3&&!claimNo()&&!G.raid&&G.fuel>14){const o=G.sys.flatMap(x=>x.visited&&!(C.no&&C.no[x.id]>G.day)?x.pl.map((p,i)=>({x,i,h:x.id==G.cur?0:(route(G.cur,x.id)||{path:{length:99}}).path.length})).filter(o=>o.h<5&&siteOf(x,o.i)&&!(x.id==G.cur&&o.i==G.pos)):[]).sort((a,b)=>a.h-b.h)[0];if(o){C.lab='to a base';return o.h?go(o.x.id):fly(o.i)}}}
  return false};
+/* How many more bases the next hull on the list needs. */
+const needB=()=>{if(typeof fewB!='function')return 0;const k=REQ.find((k,i)=>BAL.base.ladder[k]&&!G.res[k]);return k?Math.max(0,BAL.base.ladder[k]-bases().length):0};
 /* Is everything for the last battle there, apart from a full and mended fleet? */
 const ready=()=>G.fa==2?!!G.seed||G.ppl>=SEEDCREW&&G.day>=(G.seedDay||0):(G.res.cmd||0)>=3&&(G.fa==0||G.asm>=ASM);
 const turn=()=>{capts(0);const s=cur(),av=G.fleet.reduce((a,x)=>a+x.hp/stats(x).maxHp,0)/G.fleet.length,b=base();C.peak=Math.max(C.peak,power(G.fleet));if(C.wd!=null&&power(G.fleet)>=.7*C.wp){C.back.push(G.day-C.wd);C.wd=null}
