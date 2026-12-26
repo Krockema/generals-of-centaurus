@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),fs=require('fs');
 const T='node_modules/three/';await p.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(T+'build/three.min.js'),contentType:'application/javascript'}));await p.route('**/GLTFLoader.js',r=>r.fulfill({body:fs.readFileSync(T+'examples/js/loaders/GLTFLoader.js'),contentType:'application/javascript'}));await p.route('**/fonts.googleapis.com/**',r=>r.abort());
 /* The clock is stepped by hand, and draw commands are counted instead of drawn. */
 await p.addInitScript(()=>{let now=1000,q=[],id=0;performance.now=()=>now;window.requestAnimationFrame=f=>{q.push([++id,f]);return id};window.cancelAnimationFrame=i=>{q=q.filter(x=>x[0]!=i)};window.__adv=n=>{__n=0;for(let i=0;i<n;i++){now+=16;const Q=q;q=[];for(const [,f] of Q)f(now)}return Math.round(__n/n)};window.__n=0;for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{window.__n++}});
-await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>GLBF.every(s=>Object.values(s).every(n=>GLB[n])),null,{timeout:60000});
+await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>GLBF.every(s=>Object.values(s).every(n=>GLB[n])),null,{timeout:60000,polling:100});
 let bad=0;const ok=(t,v,x)=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t,x===undefined?'':JSON.stringify(x))},ev=f=>p.evaluate(f);
 await p.click('[data-a=side][data-v="0"]');
 const sys=await ev(()=>{TUT=null;G.tut='';G.day=30;G.ppl=60;G.prev=0;G.fleet=['cmd','lod','drv','brk','lmp','lng'].filter(c=>CL[c]).map(c=>newShip(c,0));renderAll();setView('sys');__adv(5);return __adv(20)});ok('system view, draw commands per frame under 550',sys<550,sys);

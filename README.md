@@ -118,6 +118,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     node tests/manoeuvres.js   # do Get behind and Fly-by pay, against no orders at all?
     node tests/broadside.js    # do the long ships fight better side-on than bow on?
     node tests/simulator.js    # simulator, rehearsal and campaign slots leave the campaign alone (add `phone`)
+    node tests/loading.js      # what shows while ship models load, and when a file is missing (add `phone`)
     node tests/speed.js        # draw commands per frame, and do old ship models leave the graphics card?
     node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
