@@ -127,6 +127,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
     node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
     node tests/chart.js        # a selected star glides to the middle of the chart (add `phone`)
+    node tests/route.js        # flying inside a system: a smooth line around the sun (add `phone`)
     node tests/contracts.js    # every contract list shows all it pays (add `phone`, and `de` for German)
     node tests/captains.js all 0 # what each captain is worth on each ship, on autopilot
     node tests/starbases.js    # who has which starbase, and a picture of each (add `phone` for a small screen)
