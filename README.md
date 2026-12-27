@@ -183,6 +183,12 @@ times, and the page gives a range. Browsers that ask not to be tracked send noth
 Reports can be made up. The limits in `MAX` keep that small, and a day that looks wrong can be deleted at Cloudflare:
 `DELETE FROM stat_day WHERE day = '2027-01-03'`.
 
+### Impressum and privacy notice
+
+`impressum.html` and `privacy.html` (look: `legal.css`) are plain pages in German and English that work without the
+game. The menu, the side pick screen, About the game, the leaderboard and `/stats` link to them. `privacy.html` describes what the game and the
+server do. When something new is stored or sent, change it there too, in both languages.
+
 ## Tests
 
     npm install && npx playwright install chromium
@@ -194,6 +200,7 @@ Reports can be made up. The limits in `MAX` keep that small, and a day that look
     node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
     node tests/totals.js       # totals over all players: what the game reports and the server counts (needs no `npm start`)
     node tests/leaderboard.js  # the score service and its page in the game (add `phone`, and `de` for German)
+    node tests/legal.js        # Impressum and privacy notice: complete, published, linked (add `phone`)
     node tests/chart.js        # a selected star glides to the middle of the chart (add `phone`)
     node tests/route.js        # flying inside a system: a smooth line around the sun (add `phone`)
     node tests/contracts.js    # every contract list shows all it pays (add `phone`, and `de` for German)

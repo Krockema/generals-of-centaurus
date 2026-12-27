@@ -123,11 +123,11 @@ async function page(db, q) {
 body{margin:0 auto;padding:32px 20px;max-width:860px;background:#070c16;color:#c9d6e6;font:16px/1.5 system-ui,sans-serif}h1,h2{color:#fff;font-weight:600}h2{margin-top:36px;font-size:20px}
 .t{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.t div{padding:16px;border:1px solid #24344c;border-radius:10px;background:#0d1626}.t b{display:block;color:#fff;font-size:30px;line-height:1.2}
 .s{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:7px 10px;border-bottom:1px solid #1b2940;text-align:right;white-space:nowrap}th:first-child,td:first-child{padding-left:0;text-align:left}
-.p{padding:14px 16px;border-radius:10px;background:#0d1626;user-select:all;-webkit-user-select:all}small{color:#8fa3bb;font-size:14px}</style>
+.p{padding:14px 16px;border-radius:10px;background:#0d1626;user-select:all;-webkit-user-select:all}a{color:#8fe6ff}small{color:#8fa3bb;font-size:14px}</style>
 <h1>Generals of Centaurus in numbers</h1>${D.length ? `<p>${D[D.length - 1].day} to ${D[0].day}</p>
 <div class="t">${tile(n(kills), 'enemy ships destroyed')}${tile(n(lost), 'own ships lost')}${tile(h, 'hours played')}${tile(n(battles), 'battles')}${tile(most === all ? n(all) : `${n(most)}–${n(all)}`, 'players')}</div>
 <p><small>Players are counted anew each day, so somebody who comes back counts again. The true number lies between the busiest day and the sum of all days. People who share a connection and use the same browser count as one.</small></p>
 <h2>Ready to post</h2><p class="p">${en}</p><p class="p" lang="de">${de}</p>
-<h2>Day by day</h2><div class="s"><table><tr><th>Day (UTC)<th>Players<th>Hours<th>Battles<th>Destroyed<th>Lost</tr>${D.map(d => `<tr><td>${d.day}<td>${n(d.players)}<td>${(d.seconds / 3600).toFixed(1)}<td>${n(d.battles)}<td>${n(d.kills)}<td>${n(d.lost)}</tr>`).join('')}</table></div>` : '<p>Nothing counted yet.</p>'}</html>`;
+<h2>Day by day</h2><div class="s"><table><tr><th>Day (UTC)<th>Players<th>Hours<th>Battles<th>Destroyed<th>Lost</tr>${D.map(d => `<tr><td>${d.day}<td>${n(d.players)}<td>${(d.seconds / 3600).toFixed(1)}<td>${n(d.battles)}<td>${n(d.kills)}<td>${n(d.lost)}</tr>`).join('')}</table></div>` : '<p>Nothing counted yet.</p>'}<p><a href="/impressum#en">Impressum</a> · <a href="/privacy#en">Privacy</a></p></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } });
 }

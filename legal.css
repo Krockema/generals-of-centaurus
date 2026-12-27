@@ -1,0 +1,20 @@
+/* Impressum and privacy notice: plain pages that also work without the game and without scripts. */
+@font-face{font-family:"Outfit";font-weight:100 900;font-display:swap;src:url(lib/outfit.woff2) format("woff2")}
+:root{color-scheme:dark}
+body{margin:0;background:#070c16;color:#d5dfec;font:17px/1.6 "Outfit",system-ui,sans-serif}
+main,nav{max-width:68ch;margin:0 auto;padding:0 20px}
+nav{display:flex;flex-wrap:wrap;gap:0 22px;padding-top:18px}
+nav a{padding:9px 0}
+main{padding-bottom:56px}
+section{padding-top:8px}
+section+section{margin-top:52px;border-top:1px solid #24344c;padding-top:28px}
+h1,h2,h3{color:#fff;font-weight:500;line-height:1.2;text-wrap:balance}
+h1{font-size:32px;margin:26px 0 16px}
+h2{font-size:21px;margin:34px 0 8px}
+a{color:#8fe6ff}
+a:focus-visible{outline:2px solid #8fe6ff;outline-offset:3px}
+p,ul{margin:10px 0}
+ul{padding-left:22px}
+li{margin:6px 0}
+address{font-style:normal}
+.todo{background:#ffd79a;color:#1c1204;padding:1px 7px;border-radius:5px}

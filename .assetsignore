@@ -1,6 +1,9 @@
 # Only what the game loads is published. Add new files and folders of the game here.
 /*
 !/index.html
+!/impressum.html
+!/privacy.html
+!/legal.css
 !/lang
 !/lib
 !/models
