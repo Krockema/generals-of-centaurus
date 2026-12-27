@@ -2,7 +2,7 @@
   "name": "generals-of-centaurus",
   "version": "0.1.0",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "description": "Browser starship strategy game",
   "scripts": {
     "start": "python3 -m http.server 8765",

@@ -1,0 +1,27 @@
+name: Idea
+description: Something the game could do, or do better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or German, both are fine. One idea per form, please. / Deutsch oder Englisch, beides geht. Bitte nur eine Idee pro Formular.
+
+        **Everybody can read this.** Please leave out personal data. / **Das hier kann jeder lesen.** Bitte keine persönlichen Daten angeben.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it make better?
+      description: Tell us about the moment in the game when you missed it.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Building it
+      options:
+        - label: I would like to build this myself
