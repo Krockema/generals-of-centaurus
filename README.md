@@ -1,4 +1,4 @@
-# Lodestar Flotilla
+# Generals of Centaurus
 
 A single-player starship strategy game for the browser. Pick a side, explore the
 galaxy, run missions, fit out a small flotilla and fight in 3D.
@@ -102,14 +102,16 @@ The game needs a web server, because it loads the ship models as files:
 
     npm start        # then open http://localhost:8765
 
-It loads three.js r128 and its fonts from the web, so it needs an internet
-connection. Progress is saved in the browser.
+Everything it needs is in this repository, nothing is loaded from other sites.
+Progress is saved in the browser, under names that still start with `lodestar`:
+renaming them would lose everybody's campaigns.
 
 ## What is where
 
 - `index.html`: the whole game (markup, styles, script)
 - `lang/de.js`: the German texts
 - `models/`: ship models the game loads (glTF as JSON)
+- `lib/`: three.js r128 and the font Outfit, each with its licence
 - `sounds/`: the effects pack, how it is mixed, and where every recording comes from
 - `ships/foundry/`: the Foundry fleet (prefix `f_`), generated with Python and numpy:
   `python3 ships/foundry/fleet.py models`
@@ -188,5 +190,5 @@ Prices: bare hulls are `cost` in `CL`, guns and gear are `cr` in `MD` times `BAL
 change, share or sell this game or its parts.
 
 The recordings in `sounds/` are public domain or CC0 (see `sounds/CREDITS.md`).
-three.js (MIT) and the web fonts are loaded from their own sources and keep their
-own licences.
+three.js (MIT) and the font Outfit (SIL Open Font License) are in `lib/` and keep
+their own licences. The game shows all this under Menu, About the game.
