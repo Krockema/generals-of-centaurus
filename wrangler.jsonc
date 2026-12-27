@@ -12,8 +12,6 @@
   "previews": {},
   // Writes per minute from one internet address.
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
-  // Previews of branches get none of the above, so they cannot touch the real database. The block has to be here, even empty.
-  "previews": {},
   "routes": [{ "pattern": "generals-of-centaurus.app", "custom_domain": true }],
   // Players only get the address above: campaigns are saved per address. Previews of branches still get their own.
   "workers_dev": false,

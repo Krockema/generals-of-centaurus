@@ -21,7 +21,7 @@ const MAX = {
 
 export async function stats(request, env) {
   const url = new URL(request.url);
-  // Previews of branches share the database, so there is nothing to count or see there.
+  // Previews of branches have no database, so there is nothing to count or see there.
   if (url.hostname !== HOST) return null;
   if (url.pathname === '/api/stats') {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
