@@ -1,12 +1,17 @@
 /* The leaderboard. The totals over all players are in stats.js, everything else is served from the static files.
    POST /api/runs {side,day}          a campaign begins (or is opened here for the first time): gives it its secret id
-   POST /api/runs/day {id,day}        the campaign has got this far
+   POST /api/runs/day {id,day,b}      the campaign has got this far and owns this much (books.js)
    GET  /api/scores[?n=row]           the fastest of each side, and the place of one row
-   POST /api/scores {id,day,name}     enter a finished campaign, or change its name
+   POST /api/scores {id,day,name,b}   enter a finished campaign, or change its name
    POST /api/scores/remove {id}       take it off again
+   POST /api/seal {hash}              the seal for a campaign that is being exported
+   POST /api/seal/check {hash,seal}   does the seal of an imported campaign fit?
    The game runs in the player's browser, so a result can't be proven. What is checked: the campaign was known here for a
-   while, it was never seen on a later day than the one it claims to have won on, and the day is not absurdly early. */
+   while, it was never seen on a later day than the one it claims to have won on, the day is not absurdly early, and it never
+   owned more than anybody can earn. The seal shows that a file was not changed after the export. Neither stops somebody who
+   makes the browser report believable lies, or who asks for a seal on a file of their own. */
 import { stats } from './stats.js';
+import { audit, isBooks } from './books.js';
 
 export const RULES = {
   sides: [0, 2, 3],
@@ -44,6 +49,16 @@ async function board(db, n) {
   return out;
 }
 
+/* The seal: a signature only this server can make. */
+let KEY;
+async function sealKey(db) {
+  if (KEY) return KEY;
+  const k = await db.prepare('SELECT k FROM seal_key').first('k');
+  return KEY = await crypto.subtle.importKey('raw', new TextEncoder().encode(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+const sealText = hash => new TextEncoder().encode('campaign ' + hash);
+const isHash = s => typeof s == 'string' && /^[0-9a-f]{64}$/.test(s);
+
 async function api(req, env, path) {
   const db = env.DB;
   if (req.method == 'GET' && path == '/api/scores') {
@@ -66,11 +81,27 @@ async function api(req, env, path) {
     await db.prepare('INSERT INTO runs (id, side, start, day) VALUES (?, ?, ?, ?)').bind(id, q.side, Date.now(), q.day).run();
     return json({ id }, 201);
   }
+  if (path == '/api/seal') {
+    if (!isHash(q.hash)) return no('input');
+    const s = new Uint8Array(await crypto.subtle.sign('HMAC', await sealKey(db), sealText(q.hash)));
+    return json({ seal: [...s].map(x => x.toString(16).padStart(2, '0')).join('') });
+  }
+  if (path == '/api/seal/check') {
+    if (!isHash(q.hash) || !isHash(q.seal)) return no('seal', 409);
+    const s = Uint8Array.from(q.seal.match(/../g), x => parseInt(x, 16));
+    return await crypto.subtle.verify('HMAC', await sealKey(db), s, sealText(q.hash)) ? json({ ok: true }) : no('seal', 409);
+  }
   if (!isId(q.id)) return no('input');
+  if (q.b !== undefined && !isBooks(q.b)) return no('input');
   if (path == '/api/runs/day') {
     if (!isDay(q.day)) return no('input');
-    const r = await db.prepare('UPDATE runs SET day = MAX(day, ?) WHERE id = ? RETURNING day').bind(q.day, q.id).first();
-    return r ? json({ day: r.day }) : no('unknown', 404);
+    const run = await db.prepare('SELECT day, books, bad FROM runs WHERE id = ?').bind(q.id).first();
+    if (!run) return no('unknown', 404);
+    /* An earlier day: an exported file is being played again. Nothing to learn until it gets further than before. */
+    if (q.day < run.day) return json({ day: run.day, bad: !!run.bad });
+    const a = q.b ? audit(run, q.day, q.b) : { books: run.books, bad: null };
+    await db.prepare('UPDATE runs SET day = MAX(day, ?), books = ?, bad = COALESCE(bad, ?) WHERE id = ?').bind(q.day, a.books, a.bad, q.id).run();
+    return json({ day: q.day, bad: !!(run.bad || a.bad) });
   }
   if (path == '/api/scores/remove') {
     await db.prepare('UPDATE runs SET name = NULL, win = NULL, at = NULL WHERE id = ?').bind(q.id).run();
@@ -87,6 +118,13 @@ async function api(req, env, path) {
       if (wait > 0) return no('soon', 409, { minutes: Math.ceil(wait / 60e3) });
       if (q.day < run.day) return no('later', 409, { day: run.day });
       if (q.day < RULES.minDay[run.side]) return no('day', 409);
+      if (run.bad) return no('books', 409);
+      if (!q.b) return no('old', 409); // a page left open since before the reports had numbers
+      const a = audit(run, q.day, q.b);
+      if (a.bad) {
+        await db.prepare('UPDATE runs SET bad = ? WHERE id = ?').bind(a.bad, q.id).run();
+        return no('books', 409);
+      }
     }
     /* An entry keeps its day and its place, only the name can change. */
     await db.prepare('UPDATE runs SET win = COALESCE(win, ?), day = MAX(day, ?), at = COALESCE(at, ?), name = ? WHERE id = ?').bind(q.day, q.day, Date.now(), name, q.id).run();
