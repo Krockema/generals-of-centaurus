@@ -2652,7 +2652,8 @@ function nextStep(){const s=cur(),near=G.sys.filter(x=>x.type=='base'&&x.known).
 /* Short illustrated guide. */
 /* Who made what. The licences themselves are in lib/ and sounds/CREDITS.md. */
 function creditsUI(){MODE='pick';const A=(u,t)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;openSheet(`<div class="crd"><div class="row sb"><h2>${$t('About the game')}</h2><button class="btn pri" data-a="close">${$t('Close')}</button></div>
- <h3>Generals of Centaurus</h3><p>${$t('A game by Martin Krockert, made with Claude.')} © 2026 Martin Krockert</p>
+ <h3>Generals of Centaurus</h3><p>${$t('A game by Martin Krockert, made with Claude.')} © 2026 Martin Krockert<br>${$t('Free software under the AGPL, version 3, without any warranty. The name of the game is not included.')} ${A('https://github.com/Krockema/generals-of-centaurus/blob/main/LICENSE',$t('Read the licence'))}</p>
+ <h3>${$t('Take part')}</h3><p>${$t('Found a bug or have an idea? Tell us on GitHub, where you can also see how the game is built and help with it.')}</p><p class="row">${[['issues/new/choose',$t('Report a bug or an idea')],['',$t('The game on GitHub')]].map(([u,t])=>`<a class="btn" href="https://github.com/Krockema/generals-of-centaurus${u&&'/'+u}" target="_blank" rel="noopener noreferrer">${t}</a>`).join('')}</p>
  <h3>${$t('Sounds')}</h3><p>${$t('Recordings from the Endless Sky project (public domain) and the SFX Kit by Wyzowl (CC0).')} ${A('sounds/CREDITS.md',$t('Every recording by name'))}</p>
  <h3>${$t('Software and lettering')}</h3><p>three.js, © three.js authors, ${A('lib/three-LICENSE.txt','MIT')}<br>Outfit, © The Outfit Project Authors, ${A('lib/outfit-OFL.txt','SIL Open Font License')}</p>
  <p><a class="btn sup" href="https://buymeacoffee.com/krockema" target="_blank" rel="noopener noreferrer">${$t('Buy me a coffee')}</a></p></div>`)}

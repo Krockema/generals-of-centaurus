@@ -221,10 +221,21 @@ Reports can be made up. The limits in `MAX` keep that small, and a day that look
 All balance numbers sit in one table, `BAL`, near the top of the script in `index.html`.
 Prices: bare hulls are `cost` in `CL`, guns and gear are `cr` in `MD` times `BAL.gear`.
 
-## Copyright
+## Contributing
 
-© 2026 Martin Krockert. All rights reserved. No permission is given to copy,
-change, share or sell this game or its parts.
+Bugs and ideas: [fill in a form](https://github.com/Krockema/generals-of-centaurus/issues/new/choose).
+Code: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+© 2026 Martin Krockert and contributors. The code, ship models and texts are licensed under the
+[GNU Affero General Public License, version 3](LICENSE) (`AGPL-3.0-only`), without any warranty.
+You may play, copy, change and share the game, also for money. If you pass it on, or let
+others play a changed version on a website, you must offer them the source code under the same licence.
+
+**The name is not included.** As section 7(e) of the licence allows, it grants no rights to the name
+"Generals of Centaurus". Please publish a changed version under another name, and with your own
+donation link, Impressum and privacy notice.
 
 The recordings in `sounds/` are public domain or CC0 (see `sounds/CREDITS.md`).
 three.js (MIT) and the font Outfit (SIL Open Font License) are in `lib/` and keep
