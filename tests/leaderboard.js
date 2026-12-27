@@ -36,8 +36,8 @@ await ev(()=>{G.day=12;renderAll()});await ev(()=>{G.day=70;renderAll()});await 
 if(PH)await p.setViewportSize({width:390,height:844});await p.click('#mnb');await p.waitForTimeout(200);await p.screenshot({path:N+'menu.png'});await p.click('[data-a=lb]');await till(()=>document.querySelectorAll('.lbl').length==3);ok('no form before the goal',!await ev(()=>!!$('#lbn')));await fits('list');await p.click('#sheet [data-a=close]');
 await ev(()=>{G.day=99;ending($t('The Cradle blooms'),[$t`${G.ppl} of your brood are there to see it. The Iskari have a second home.`]);renderAll2()});await fits('won');await till(()=>G.runD==99);await p.click('[data-a=dlg][data-v="2"]');await p.waitForSelector('#lbn');await fits('ask');
 await p.fill('#lbn','<img src=x>');await p.click('[data-a=lbgo]');await p.waitForSelector('.lbf .red');ok('a bad name stays in the box',await ev(()=>$('#lbn').value)=='<img src=x>');
-await p.fill('#lbn','Martin K');await p.keyboard.press('Enter');await till(()=>/min/.test($('.lbf .red')?.innerText||''));await fits('soon');old(id);
-await p.click('[data-a=lbgo]');await p.waitForSelector('.lbl .me');ok('on the list in second place',await ev(()=>LB.d.me.rank)==2&&/Martin K/.test(await sheet()));await fits('entered');
+await p.fill('#lbn','Wren K');await p.keyboard.press('Enter');await till(()=>/min/.test($('.lbf .red')?.innerText||''));await fits('soon');old(id);
+await p.click('[data-a=lbgo]');await p.waitForSelector('.lbl .me');ok('on the list in second place',await ev(()=>LB.d.me.rank)==2&&/Wren K/.test(await sheet()));await fits('entered');
 await p.click('#sheet [data-a=close]');await p.reload();await p.waitForTimeout(1500);await ev(()=>ACT.lb());await p.waitForSelector('.lbl .me');ok('still there after a reload',true);
 await p.click('[data-a=lbdel]');await till(()=>!document.querySelector('.lbl .me'));ok('and off again',!sql.prepare('SELECT name FROM runs WHERE id=?').get(id).name&&await ev(()=>!G.lb&&!!$('#lbn')));
 await p.click('#sheet [data-a=close]');down=true;await ev(()=>ACT.lb());await till(()=>LB.d&&!LB.d.sides);await fits('offline');ok('without the service it says so, and shows no form',!await ev(()=>!!$('#lbn')));
