@@ -1131,6 +1131,7 @@ window.LANG_DE={
 "More danger dots mean harder enemies. Compare strengths before you engage, and retreat if it goes badly.":"Mehr Gefahrenpunkte bedeuten stärkere Gegner. Vergleiche die Stärken vor dem Angriff, und zieh dich zurück, wenn es schlecht läuft.",
 "How to play":"Spielanleitung",
 "About the game":"Über das Spiel",
+"Privacy":"Datenschutz",
 "Buy me a coffee":"Spendier mir einen Kaffee",
 "A game by Martin Krockert, made with Claude.":"Ein Spiel von Martin Krockert, gemacht mit Claude.",
 "Sounds":"Klänge",
