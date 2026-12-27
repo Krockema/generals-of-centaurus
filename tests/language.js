@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),fs=require('fs');const [,,DEV='desktop']=
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:PH?{width:390,height:844}:{width:1360,height:860},deviceScaleFactor:1,hasTouch:PH,isMobile:PH,locale:'de-DE'})).newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.setDefaultTimeout(15000);
 const T='node_modules/three/';await p.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(T+'build/three.min.js'),contentType:'application/javascript'}));await p.route('**/GLTFLoader.js',r=>r.fulfill({body:fs.readFileSync(T+'examples/js/loaders/GLTFLoader.js'),contentType:'application/javascript'}));await p.route('**/*.googleapis.com/**',r=>r.abort());
 /* The clock only moves when the test says so, which keeps the software renderer quick. */
-await p.addInitScript(()=>{window.LANG_MISS=[];window.LANG_OK=/^English$|Umbra Gate|Hale/;let now=1000,q=[],id=0;performance.now=()=>now;window.requestAnimationFrame=f=>{q.push([++id,f]);return id};window.cancelAnimationFrame=i=>{q=q.filter(x=>x[0]!=i)};window.__adv=(ms,dt)=>{dt=dt||50;const e=now+ms;while(now<e){now+=dt;const r=q;q=[];for(const[,f]of r)f(now)}}});
+await p.addInitScript(()=>{window.LANG_MISS=[];window.LANG_OK=/^English$|Umbra Gate|Hale|Generals of Centaurus|Outfit Project/;let now=1000,q=[],id=0;performance.now=()=>now;window.requestAnimationFrame=f=>{q.push([++id,f]);return id};window.cancelAnimationFrame=i=>{q=q.filter(x=>x[0]!=i)};window.__adv=(ms,dt)=>{dt=dt||50;const e=now+ms;while(now<e){now+=dt;const r=q;q=[];for(const[,f]of r)f(now)}}});
 let bad=0;const ok=(t,v,x)=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t,x===undefined?'':JSON.stringify(x))},ev=(f,a)=>p.evaluate(f,a),act=(a,v)=>ev(([a,v])=>{ACT[a](v);renderAll()},[a,v]);
 const KEEP=/^(System|Station|Normal|Reaktor|Simulation|Formation|Standard|Tutorial|Pause|Crew|Credits|General|Longhand|Lodestar|Drover|Breakwater|Lamplighter|Concord|Iskari|Foundry|Anchorage|Reaver|Dreadnought|Gatling|Railgun)$/;
 /* One screen: what is wider than its box, and a picture. */
@@ -15,7 +15,7 @@ await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(1200);
 ok('a German browser starts in German',await ev(()=>document.documentElement.lang=='de'&&/Wähle deine Seite/.test(document.querySelector('#sheet').innerText)));await look('sides');
 await ev(()=>{ACT.side(0);TUT=null;G.tut='';document.querySelector('#tut').hidden=true;renderAll()});await look('galaxy');
 await ev(()=>ACT.menu());await look('menu');await ev(()=>ACT.menu());
-for(const a of ['guide','slots','sim'])await ev(a=>ACT[a](),a),await look(a),await ev(()=>{closeSheet();MODE='none'});
+for(const a of ['guide','credits','slots','sim'])await ev(a=>ACT[a](),a),await look(a),await ev(()=>{closeSheet();MODE='none'});
 await ev(()=>{G.cr=9000;G.data=90;G.pos=cur().fb});await act('dock');for(const t of ['yard','mis','lab','cap'])await act('tab',t),await look('base-'+t);
 await ev(()=>{ACT.fitship(G.fleet[0].id);SV='mods';renderAll()});await look('ship-mods');await act('sv','ups');await look('ship-ups');
 await ev(()=>{closeSheet();MODE='none';ACT.formed();renderAll()});await look('formation');await ev(()=>{closeSheet();MODE='none';renderAll()});
