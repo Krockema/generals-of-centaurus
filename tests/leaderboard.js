@@ -1,0 +1,45 @@
+/* The leaderboard, from the first days of a campaign to a place on the list, with the real worker/index.js and a database in memory.
+   node tests/leaderboard.js [desktop|phone] [de]   needs no second terminal. Pictures go to tests/shots/. */
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),{DatabaseSync}=require('node:sqlite');
+const [,,DEV='desktop',LG='en']=process.argv,PH=DEV=='phone',ROOT=path.join(__dirname,'..'),N=`tests/shots/leaderboard-${DEV}-${LG}-`,T=ROOT+'/node_modules/three/';
+let bad=0;const ok=(t,v,x)=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t,v||x===undefined?'':JSON.stringify(x))};
+/* What the worker uses of Cloudflare's database, on top of node's own SQLite. */
+const sql=new DatabaseSync(':memory:');sql.exec(fs.readFileSync(ROOT+'/migrations/0001_runs.sql','utf8'));
+const DB={prepare:q=>{const s=sql.prepare(q),mk=a=>({bind:(...b)=>mk(b),first:async()=>s.get(...a)||null,all:async()=>({results:s.all(...a)}),run:async()=>s.run(...a)});return mk([])},batch:L=>Promise.all(L.map(s=>s.all()))};
+(async()=>{fs.mkdirSync(ROOT+'/tests/shots',{recursive:true});const {default:W,RULES,cleanName}=await import('../worker/index.js');
+let down=false;const ENV={DB,ASSETS:{fetch:async r=>{const f=path.join(ROOT,new URL(r.url).pathname);return fs.existsSync(f)?new Response(fs.readFileSync(f),{headers:{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/json'}}):new Response('no',{status:404})}}};
+const srv=http.createServer(async(q,s)=>{const B=[];for await(const c of q)B.push(c);const r=down&&q.url.startsWith('/api/')?new Response('<h1>404</h1>',{status:404}):await W.fetch(new Request('http://localhost'+q.url,{method:q.method,headers:q.headers,body:B.length?Buffer.concat(B):undefined}),ENV);s.writeHead(r.status,Object.fromEntries(r.headers));s.end(Buffer.from(await r.arrayBuffer()))}).listen(0);await new Promise(f=>srv.on('listening',f));const URL0='http://localhost:'+srv.address().port;
+/* ---- the service alone ---- */
+const call=async(p,b,h)=>{const r=await W.fetch(new Request('http://localhost/api/'+p,b?{method:'POST',headers:{'content-type':'application/json',...h},body:typeof b=='string'?b:JSON.stringify(b)}:{}),ENV);return{s:r.status,...await r.json()}};
+const old=id=>sql.prepare('UPDATE runs SET start=start-? WHERE id=?').run(RULES.minTime,id),run=async(side,day=2)=>(await call('runs',{side,day})).id;
+const a=await run(0);ok('a campaign gets an id',/^[0-9a-f]{32}$/.test(a));ok('too soon',(await call('scores',{id:a,day:90,name:'Ann'})).error=='soon');old(a);
+await call('runs/day',{id:a,day:80});ok('an earlier day than already seen',(await call('scores',{id:a,day:60,name:'Ann'})).error=='later');
+const e1=await call('scores',{id:a,day:90,name:' Ann  Lee '});ok('entered, name tidied',e1.me&&e1.me.name=='Ann Lee'&&e1.me.rank==1&&e1.me.day==90,e1);
+const e2=await call('scores',{id:a,day:95,name:'Bo'});ok('a new name keeps the day',e2.me.name=='Bo'&&e2.me.day==90&&e2.sides[0].length==1,e2);
+const c=await run(0);old(c);ok('absurdly early',(await call('scores',{id:c,day:RULES.minDay[0]-1,name:'Cy'})).error=='day');ok('same day: first come, first placed',(await call('scores',{id:c,day:90,name:'Cy'})).me.rank==2);
+ok('unknown campaign',(await call('scores',{id:'0'.repeat(32),day:90,name:'Dee'})).error=='unknown');ok('ids stay secret',!JSON.stringify(await call('scores?n=1')).includes(a));
+ok('names',['Ändré','O\'Neil-7','星の王','a_b'].every(cleanName)&&['','x','<b>hi</b>','www.spam.com','a'.repeat(21),'  ','--',7,null].every(n=>!cleanName(n)));
+ok('odd requests',(await call('runs',{side:1,day:2})).s==400&&(await call('runs',{side:0,day:1.5})).s==400&&(await call('runs','{')).s==400&&(await call('runs','null')).s==400&&(await call('runs',{side:0,day:2},{'content-type':'text/plain'})).s==415&&(await call('nope',{id:a})).s==404&&(await call('runs',{x:'y'.repeat(2000)})).s==413);
+ok('previews do not touch it',(await W.fetch(new Request('https://x-generals.workers.dev/api/scores'),ENV)).status==404);
+ENV.LIMIT={limit:async()=>({success:false})};ok('limit',(await call('runs',{side:0,day:2})).s==429);delete ENV.LIMIT;
+const rm=await call('scores/remove',{id:a});ok('removed, name gone from the database',rm.sides[0].length==1&&!sql.prepare('SELECT * FROM runs WHERE id=?').get(a).name);
+for(const [s,L] of [[0,['Vela 61','Hollis 84','Nightjar 97','Okonkwo 112','Tern 131']],[2,['Mirelle 78','Sable Fox 102','Juno 118','Pike 140']],[3,['Kestrel 74','Anvil 90','Rook 93']]])for(const x of L){const [,nm,d]=x.match(/^(.*) (\d+)$/),id=await run(s);old(id);await call('scores',{id,day:+d,name:nm})}
+/* ---- the game ---- */
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:PH?{width:390,height:844}:{width:1360,height:860},deviceScaleFactor:2,hasTouch:PH,isMobile:PH,locale:LG=='de'?'de-DE':'en-US'})).newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.setDefaultTimeout(15000);
+await p.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(T+'build/three.min.js'),contentType:'application/javascript'}));await p.route('**/GLTFLoader.js',r=>r.fulfill({body:fs.readFileSync(T+'examples/js/loaders/GLTFLoader.js'),contentType:'application/javascript'}));await p.route('**/*.googleapis.com/**',r=>r.abort());
+await p.addInitScript(()=>{localStorage.setItem('lodestar-tutorial','1');window.LANG_MISS=[]});
+const ev=(f,x)=>p.evaluate(f,x),till=(f,x)=>p.waitForFunction(f,x),rows=()=>sql.prepare('SELECT COUNT(*) c FROM runs').get().c,sheet=()=>ev(()=>$('#sheet').innerText);
+const fits=async n=>{const o=await ev(()=>[...document.querySelectorAll('#sheet *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+1||r.left<-1)||e.tagName=='BUTTON'&&e.scrollWidth>e.clientWidth+1}).map(e=>e.outerHTML.slice(0,80)));ok(n+' fits the screen',!o.length,o);await p.screenshot({path:N+n+'.png',timeout:60000})};
+const n0=rows();await p.goto(URL0+'/index.html');await p.waitForTimeout(1500);await p.click('[data-a=side][data-v="2"]');await p.waitForTimeout(500);ok('nothing is sent on the first day',rows()==n0);
+await ev(()=>{G.day=3;renderAll()});await till(()=>G.run&&!LB.busy);const id=await ev(()=>G.run);ok('known after the first days',rows()==n0+1&&sql.prepare('SELECT side FROM runs WHERE id=?').get(id).side==2);
+await ev(()=>{G.day=12;renderAll()});await ev(()=>{G.day=70;renderAll()});await till(()=>G.runD==70);ok('reports the day now and then',sql.prepare('SELECT day FROM runs WHERE id=?').get(id).day==70);
+if(PH)await p.setViewportSize({width:390,height:844});await p.click('#mnb');await p.waitForTimeout(200);await p.screenshot({path:N+'menu.png'});await p.click('[data-a=lb]');await till(()=>document.querySelectorAll('.lbl').length==3);ok('no form before the goal',!await ev(()=>!!$('#lbn')));await fits('list');await p.click('#sheet [data-a=close]');
+await ev(()=>{G.day=99;ending($t('The Cradle blooms'),[$t`${G.ppl} of your brood are there to see it. The Iskari have a second home.`]);renderAll2()});await fits('won');await till(()=>G.runD==99);await p.click('[data-a=dlg][data-v="2"]');await p.waitForSelector('#lbn');await fits('ask');
+await p.fill('#lbn','<img src=x>');await p.click('[data-a=lbgo]');await p.waitForSelector('.lbf .red');ok('a bad name stays in the box',await ev(()=>$('#lbn').value)=='<img src=x>');
+await p.fill('#lbn','Martin K');await p.keyboard.press('Enter');await till(()=>/min/.test($('.lbf .red')?.innerText||''));await fits('soon');old(id);
+await p.click('[data-a=lbgo]');await p.waitForSelector('.lbl .me');ok('on the list in second place',await ev(()=>LB.d.me.rank)==2&&/Martin K/.test(await sheet()));await fits('entered');
+await p.click('#sheet [data-a=close]');await p.reload();await p.waitForTimeout(1500);await ev(()=>ACT.lb());await p.waitForSelector('.lbl .me');ok('still there after a reload',true);
+await p.click('[data-a=lbdel]');await till(()=>!document.querySelector('.lbl .me'));ok('and off again',!sql.prepare('SELECT name FROM runs WHERE id=?').get(id).name&&await ev(()=>!G.lb&&!!$('#lbn')));
+await p.click('#sheet [data-a=close]');down=true;await ev(()=>ACT.lb());await till(()=>LB.d&&!LB.d.sides);await fits('offline');ok('without the service it says so, and shows no form',!await ev(()=>!!$('#lbn')));
+if(LG=='de'){const m=await ev(()=>[...new Set(LANG_MISS)].filter(k=>/leaderboard|campaign|place|nick|name|Day|server|Everyone|report/i.test(k)));ok('all in German',!m.length,m)}
+console.log(errs.length?errs.slice(0,5):'no page errors',bad+' failed');await b.close();srv.close();process.exit(bad||errs.length?1:0)})().catch(e=>{console.error(e);process.exit(1)});
