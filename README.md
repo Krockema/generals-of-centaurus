@@ -191,9 +191,20 @@ nickname is voluntary. `worker/index.js` answers under `/api/` and keeps everyth
 `leaderboard` (`migrations/`). Without it, for example at another address, the game plays on and says so.
 
 A campaign gets a secret id from the server once its first days have passed, and reports its day every ten days and at
-the goal (`lbSee()`). A result counts if the campaign has been known for 15 minutes, was never seen on a later day, and
-took at least 30 days (`RULES`). That stops edited saves and invented results, not somebody who writes a
-program to imitate a whole campaign: the game runs in the player's browser, so nothing there can be secret.
+the goal (`lbSee()`), together with what it owns (`lbBooks()`): credits and ships by value, ships, bases, crew, research, assimilated crew. A result counts if the campaign has been known for 15 minutes, was never seen on a later day, and
+took at least 30 days (`RULES`), and never owned more than `worker/books.js` allows, about three times what the bot ever had. Run
+`node tests/books.js` after changing what the game pays: it plays campaigns and shows how close they come to the limits.
+
+An exported file carries a seal, a signature by the server over the file's text (`/api/seal`, key in the table `seal_key`).
+An edited file loses its seal and no longer counts. Files without a seal, from before there were seals or exported
+offline, count until `GRACE` (1 February 2027).
+
+That stops edited files and big jumps, not small changes in the browser's storage, nor somebody who writes a program to
+imitate a whole campaign: the game runs in the player's browser, so nothing there can be secret. The server signs
+whatever file a browser says it has just exported.
+
+A campaign refused by mistake: `SELECT n, day, bad, books FROM runs WHERE bad IS NOT NULL;` shows why, and
+`UPDATE runs SET bad = NULL, books = NULL WHERE n = 123;` lets it count again. If the value is honest, raise its limit in `BOOKS`.
 
 Campaigns without an entry are deleted a year after their first report, every night (`forget()`, `RULES.keep`). The privacy notice says so.
 
@@ -239,6 +250,7 @@ server do. When something new is stored or sent, change it there too, in both la
     node tests/totals.js       # totals over all players: what the game reports and the server counts (needs no `npm start`)
     node tests/leaderboard.js  # the score service and its page in the game (add `phone`, and `de` for German)
     node tests/legal.js        # Impressum and privacy notice: complete, published, linked (add `phone`)
+    node tests/books.js        # how close honest campaigns come to the leaderboard's limits
     node tests/chart.js        # a selected star glides to the middle of the chart (add `phone`)
     node tests/route.js        # flying inside a system: a smooth line around the sun (add `phone`)
     node tests/contracts.js    # every contract list shows all it pays (add `phone`, and `de` for German)
