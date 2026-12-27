@@ -13,6 +13,7 @@ export const RULES = {
   minDay: { 0: 30, 2: 30, 3: 30 }, // the bot in tests/campaign.js needs 72 days at best, a very good player maybe half
   minTime: 15 * 60e3,              // real time between the first sight of a campaign and its result
   top: 20,
+  keep: 365 * 864e5,               // campaigns without an entry are forgotten this long after their first report
 };
 /* Previews of branches share the database with the game, so the leaderboard only answers at the real address and on your own computer. */
 const HOSTS = ['generals-of-centaurus.app', 'localhost', '127.0.0.1'];
@@ -94,7 +95,11 @@ async function api(req, env, path) {
   return no('path', 404);
 }
 
+/* Once a day (see triggers in wrangler.jsonc). A campaign that is still being played simply gets a new id with its next report. */
+export const forget = db => db.prepare('DELETE FROM runs WHERE name IS NULL AND start < ?').bind(Date.now() - RULES.keep).run();
+
 export default {
+  async scheduled(event, env) { await forget(env.DB) },
   async fetch(req, env) {
     const url = new URL(req.url);
     try { const s = await stats(req, env); if (s) return s } catch (e) { console.error(e); return no('down', 503) }

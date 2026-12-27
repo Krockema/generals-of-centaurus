@@ -159,6 +159,8 @@ the goal (`lbSee()`). A result counts if the campaign has been known for 15 minu
 took at least 30 days (`RULES`). That stops edited saves and invented results, not somebody who writes a
 program to imitate a whole campaign: the game runs in the player's browser, so nothing there can be secret.
 
+Campaigns without an entry are deleted a year after their first report, every night (`forget()`, `RULES.keep`). The privacy notice says so.
+
 Take a rude name off, at Cloudflare under D1, `leaderboard`, Console (the number comes from the first line):
 
     SELECT n, side, win, name FROM runs WHERE name IS NOT NULL ORDER BY at DESC;
