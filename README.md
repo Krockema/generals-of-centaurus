@@ -1,7 +1,19 @@
 # Generals of Centaurus
 
+[![A battle in front of a ringed gas giant: five ships of the Concord against a purple Foundry fleet](docs/battle.webp)](https://generals-of-centaurus.app)
+
 A single-player starship strategy game for the browser. Pick a side, explore the
 galaxy, run missions, fit out a small flotilla and fight in 3D.
+
+**[Play it now at generals-of-centaurus.app](https://generals-of-centaurus.app)**: free, in English and German, on a computer
+or a phone, with no account and nothing to install.
+
+| Plan your way across the galaxy | Bring your fleet along |
+| --- | --- |
+| ![The star chart with a planned route through several systems](docs/star-chart.webp) | ![The fleet in front of a gas giant with rings](docs/fleet-gas-giant.webp) |
+
+**Read on:** [The game](#sides-and-endings) · [How it is built](#how-it-is-built) · [Run it](#run-it) ·
+[Publishing](#publishing) · [Tests](#tests) · [Contributing](#contributing) · [Licence](#licence)
 
 ## Sides and endings
 
@@ -27,6 +39,25 @@ Decks. A base you lose later still counts.
 Stations are real targets in battle: a core, a shield generator and modules that can
 be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
 `crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
+
+## How it is built
+
+The whole game runs in the player's browser. A small Cloudflare Worker hands out the files and keeps the leaderboard and the totals.
+
+![What runs where: the browser draws the star chart, battles and panels from index.html, Cloudflare serves the files and asks the D1 database](docs/stack.webp)
+
+The battle rules know nothing about pictures. They stand between `//#SIM` and `//#ENDSIM` in `index.html`, so the
+battle, the win forecast, the simulator and the balance tests all use the same code.
+
+![One set of battle rules, used four times: battle, win forecast, simulator and balance tests](docs/rules.webp)
+
+No ship is drawn by hand: scripts describe the parts. See [Change a ship](#change-a-ship).
+
+![Seven lines of the interceptor's script and the part each one makes, the finished mesh, and the ship in the game](docs/ships.webp)
+
+It is made with Claude: Martin has the ideas and decides, Claude writes the code, each task in a thread and a branch of its own.
+
+![The software factory: from idea to threads, drawings, tests and decision, with the pull requests of 24 to 27 December 2026](docs/factory.webp)
 
 ## Planets, suns and sky
 
@@ -121,6 +152,7 @@ renaming them would lose everybody's campaigns.
 - `ships/`: Sculta sources for those models. Prefix `p_` Concord, `r_` Raiders,
   `i_` Iskari, `f_` Foundry
 - `tests/`: checks and autopilot balance runs
+- `docs/`: the pictures in this README, not published with the game
 
 ## Change a ship
 
@@ -139,6 +171,8 @@ A Cloudflare Worker called `generals-of-centaurus` serves the game at
 https://generals-of-centaurus.app. Cloudflare watches this repository and publishes `main`
 after every merge; other branches get a preview address of their own.
 
+![From a merge to the live game: a branch gets a preview, a merge into main is published by Cloudflare](docs/publishing.webp)
+
 - `wrangler.jsonc`: name, address and settings. The name has to match the Worker at Cloudflare.
 - `.assetsignore`: the files that are published. It leaves everything out except what it
   lists, so a new folder the game loads from has to be added there.
@@ -149,6 +183,8 @@ publishing: `npx wrangler deploy --dry-run`.
 Campaigns are saved in the browser per address, so a change of address leaves them behind.
 
 ### Leaderboard
+
+![What the game sends for the leaderboard and the totals, what the Worker checks, and what the database keeps](docs/data.webp)
 
 Menu, Leaderboard, and after a win: the fastest campaigns of each side, by the day in the game. Entering a
 nickname is voluntary. `worker/index.js` answers under `/api/` and keeps everything in the D1 database
