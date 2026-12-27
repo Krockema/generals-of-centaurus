@@ -11,7 +11,7 @@
    owned more than anybody can earn. The seal shows that a file was not changed after the export. Neither stops somebody who
    makes the browser report believable lies, or who asks for a seal on a file of their own. */
 import { stats } from './stats.js';
-import { audit, isBooks, GRACE } from './books.js';
+import { audit, isBooks } from './books.js';
 
 export const RULES = {
   sides: [0, 2, 3],
@@ -87,7 +87,6 @@ async function api(req, env, path) {
     return json({ seal: [...s].map(x => x.toString(16).padStart(2, '0')).join('') });
   }
   if (path == '/api/seal/check') {
-    if (!q.seal) return Date.now() < GRACE ? json({ ok: true }) : no('seal', 409);
     if (!isHash(q.hash) || !isHash(q.seal)) return no('seal', 409);
     const s = Uint8Array.from(q.seal.match(/../g), x => parseInt(x, 16));
     return await crypto.subtle.verify('HMAC', await sealKey(db), s, sealText(q.hash)) ? json({ ok: true }) : no('seal', 409);
@@ -120,8 +119,8 @@ async function api(req, env, path) {
       if (q.day < run.day) return no('later', 409, { day: run.day });
       if (q.day < RULES.minDay[run.side]) return no('day', 409);
       if (run.bad) return no('books', 409);
-      if (!q.b && Date.now() >= GRACE) return no('old', 409);
-      const a = q.b ? audit(run, q.day, q.b) : {};
+      if (!q.b) return no('old', 409); // a page left open since before the reports had numbers
+      const a = audit(run, q.day, q.b);
       if (a.bad) {
         await db.prepare('UPDATE runs SET bad = ? WHERE id = ?').bind(a.bad, q.id).run();
         return no('books', 409);

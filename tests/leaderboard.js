@@ -6,11 +6,12 @@ let bad=0;const ok=(t,v,x)=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t,v||x===un
 /* What the worker uses of Cloudflare's database, on top of node's own SQLite. */
 const sql=new DatabaseSync(':memory:');for(const f of ['0001_runs','0003_books'])sql.exec(fs.readFileSync(ROOT+`/migrations/${f}.sql`,'utf8'));
 const DB={prepare:q=>{const s=sql.prepare(q),mk=a=>({bind:(...b)=>mk(b),first:async k=>{const r=s.get(...a)||null;return k&&r?r[k]:r},all:async()=>({results:s.all(...a)}),run:async()=>s.run(...a)});return mk([])},batch:L=>Promise.all(L.map(s=>s.all()))};
-(async()=>{fs.mkdirSync(ROOT+'/tests/shots',{recursive:true});const {default:W,RULES,cleanName,forget}=await import('../worker/index.js'),{GRACE}=await import('../worker/books.js');
+(async()=>{fs.mkdirSync(ROOT+'/tests/shots',{recursive:true});const {default:W,RULES,cleanName,forget}=await import('../worker/index.js');
 let down=false;const ENV={DB,ASSETS:{fetch:async r=>{const f=path.join(ROOT,new URL(r.url).pathname);return fs.existsSync(f)?new Response(fs.readFileSync(f),{headers:{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/json'}}):new Response('no',{status:404})}}};
 const srv=http.createServer(async(q,s)=>{const B=[];for await(const c of q)B.push(c);const r=down&&q.url.startsWith('/api/')?new Response('<h1>404</h1>',{status:404}):await W.fetch(new Request('http://localhost'+q.url,{method:q.method,headers:q.headers,body:B.length?Buffer.concat(B):undefined}),ENV);s.writeHead(r.status,Object.fromEntries(r.headers));s.end(Buffer.from(await r.arrayBuffer()))}).listen(0);await new Promise(f=>srv.on('listening',f));const URL0='http://localhost:'+srv.address().port;
 /* ---- the service alone ---- */
-const call=async(p,b,h)=>{const r=await W.fetch(new Request('http://localhost/api/'+p,b?{method:'POST',headers:{'content-type':'application/json',...h},body:typeof b=='string'?b:JSON.stringify(b)}:{}),ENV);return{s:r.status,...await r.json()}};
+const OWN={m:2000,s:3,b:0,p:9,d:4,l:1,a:0};/* a result reports what the campaign owns, here a modest one unless the test says otherwise */
+const call=async(p,b,h)=>{if(p=='scores'&&b&&!('b' in b))b={b:OWN,...b};const r=await W.fetch(new Request('http://localhost/api/'+p,b?{method:'POST',headers:{'content-type':'application/json',...h},body:typeof b=='string'?b:JSON.stringify(b)}:{}),ENV);return{s:r.status,...await r.json()}};
 /* Cloudflare refuses to start a Worker whose main file exports a plain value. */
 {const M=await import('../worker/index.js');ok('the main file only exports what Cloudflare accepts',Object.values(M).every(v=>typeof v=='function'||v&&typeof v=='object'))}
 const old=id=>sql.prepare('UPDATE runs SET start=start-? WHERE id=?').run(RULES.minTime,id),run=async(side,day=2)=>(await call('runs',{side,day})).id;
@@ -39,7 +40,7 @@ const z=await run(0,70);old(z);ok('first seen on a late day, as an older campaig
 ok('odd books',(await rep(z,72,{m:1})).s==400&&(await rep(z,72,B(-1))).s==400&&(await rep(z,72,B('9'))).s==400&&(await rep(z,72,null)).s==400);
 /* the seal */
 const H='ab'.repeat(32),{seal}=await call('seal',{hash:H});ok('a seal fits its file',/^[0-9a-f]{64}$/.test(seal)&&(await call('seal/check',{hash:H,seal})).ok);ok('and no other',(await call('seal/check',{hash:'ac'.repeat(32),seal})).error=='seal'&&(await call('seal/check',{hash:H,seal:'0'.repeat(64)})).error=='seal'&&(await call('seal/check',{hash:H,seal:'x'})).error=='seal'&&(await call('seal/check',{hash:'',seal})).error=='seal'&&(await call('seal',{hash:'x'})).s==400);
-const w=await run(0);old(w);ok('without a seal it still counts for a while',(await call('seal/check',{hash:'',seal:''})).ok);const now=Date.now;Date.now=()=>GRACE+1e6;ok('then no longer, nor without books',(await call('seal/check',{hash:'',seal:''})).error=='seal'&&(await call('scores',{id:w,day:90,name:'Late'})).error=='old'&&(await call('seal/check',{hash:H,seal})).ok);Date.now=now;
+const w=await run(0);old(w);ok('without a seal it does not count',(await call('seal/check',{hash:H,seal:''})).error=='seal'&&(await call('seal/check',{hash:'',seal:''})).error=='seal');ok('nor a result that does not say what the campaign owns',(await call('scores',{id:w,day:90,name:'Late',b:undefined})).error=='old');
 sql.prepare('DELETE FROM runs WHERE id IN (?,?,?,?)').run(x,y,z,w)}
 /* ---- the game ---- */
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:PH?{width:390,height:844}:{width:1360,height:860},deviceScaleFactor:2,hasTouch:PH,isMobile:PH,locale:LG=='de'?'de-DE':'en-US'})).newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.setDefaultTimeout(15000);
@@ -66,7 +67,7 @@ const good=await file(),o=JSON.parse(good);ok('an exported file has a seal',/^[0
 await load(JSON.stringify(o,null,2));await till(()=>!G.chk);let st=await state();ok('unchanged it counts, however it is laid out',!st.off&&st.run==id,st);await back();
 await load(JSON.stringify({...o,cr:o.cr+1}));await till(()=>!G.chk);st=await state();ok('one credit more and it does not',st.off&&!st.run,st);await ev(()=>ACT.lb());await till(()=>LB.d);await fits('changed');await ev(()=>ACT.close());
 const again=await file();ok('nor does a file made from it',!JSON.parse(again).seal&&JSON.parse(again).off==1);await back();ok('the original still counts',(await state()).run==id&&!(await state()).off);
-const {seal:_,...plain}=o;await load(JSON.stringify(plain));await till(()=>!G.chk);ok('a file from before the seals counts',(await state()).run==id);await back();
+const {seal:_,...plain}=o;await load(JSON.stringify(plain));await till(()=>!G.chk);st=await state();ok('nor does a file without a seal',st.off&&!st.run,st);await back();
 down=true;await load(JSON.stringify({...o,ppl:30}));await p.waitForTimeout(400);ok('without the service it is played, and checked later',(await state()).chk&&await ev(()=>MODE=='none'&&G.ppl==30));await back();await ev(()=>{LB.off=0});const loose=await file();ok('an export without the service works, without a seal',!JSON.parse(loose).seal&&JSON.parse(loose).day==101);down=false;
 await ev(()=>{LB.off=0;slotTo(1)});await till(()=>!G.chk);ok('and then found out',(await state()).off);await back();
 await ev(()=>{LB.off=0;G.cr=900000;G.day=112;renderAll()});await till(()=>G.bad);await ev(()=>ACT.lb());await till(()=>LB.d);await fits('rich');ok('credits typed in',/m 9\d{5}/.test(why(id)),why(id));

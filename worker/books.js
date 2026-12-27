@@ -11,8 +11,6 @@ export const BOOKS = {
   l: [6, 0.3, 8, 0.3, 40],             // research steps taken
   a: [25, 2, 40, 3, Infinity],         // crew assimilated by the Foundry
 };
-/* Until then, campaigns count that come without a seal or without these numbers: files exported before there were seals, and pages left open. */
-export const GRACE = Date.UTC(2027, 1, 1);
 
 export const isBooks = b => !!b && typeof b == 'object' && Object.keys(BOOKS).every(k => Number.isInteger(b[k]) && b[k] >= 0 && b[k] <= 1e12);
 

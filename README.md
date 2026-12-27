@@ -196,8 +196,8 @@ took at least 30 days (`RULES`), and never owned more than `worker/books.js` all
 `node tests/books.js` after changing what the game pays: it plays campaigns and shows how close they come to the limits.
 
 An exported file carries a seal, a signature by the server over the file's text (`/api/seal`, key in the table `seal_key`).
-An edited file loses its seal and no longer counts. Files without a seal, from before there were seals or exported
-offline, count until `GRACE` (1 February 2027).
+An edited file loses its seal and no longer counts. Neither does a file without a seal, for
+example one exported offline.
 
 That stops edited files and big jumps, not small changes in the browser's storage, nor somebody who writes a program to
 imitate a whole campaign: the game runs in the player's browser, so nothing there can be secret. The server signs
