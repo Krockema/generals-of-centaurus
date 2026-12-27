@@ -1,0 +1,102 @@
+/* The leaderboard. Everything else is served from the static files.
+   POST /api/runs {side,day}          a campaign begins (or is opened here for the first time): gives it its secret id
+   POST /api/runs/day {id,day}        the campaign has got this far
+   GET  /api/scores[?n=row]           the fastest of each side, and the place of one row
+   POST /api/scores {id,day,name}     enter a finished campaign, or change its name
+   POST /api/scores/remove {id}       take it off again
+   The game runs in the player's browser, so a result can't be proven. What is checked: the campaign was known here for a
+   while, it was never seen on a later day than the one it claims to have won on, and the day is not absurdly early. */
+export const RULES = {
+  sides: [0, 2, 3],
+  minDay: { 0: 30, 2: 30, 3: 30 }, // the bot in tests/campaign.js needs 72 days at best, a very good player maybe half
+  minTime: 15 * 60e3,              // real time between the first sight of a campaign and its result
+  top: 20,
+};
+/* Previews of branches share the database with the game, so the leaderboard only answers at the real address and on your own computer. */
+const HOSTS = ['generals-of-centaurus.app', 'localhost', '127.0.0.1'];
+
+const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+const no = (error, status = 400, more) => json({ error, ...more }, status);
+const isDay = d => Number.isInteger(d) && d >= 1 && d <= 99999;
+const isId = id => typeof id == 'string' && /^[0-9a-f]{32}$/.test(id);
+
+/* 2 to 20 letters, digits, spaces and - _ ' . No markup and no web addresses. */
+export function cleanName(s) {
+  if (typeof s != 'string' || s.length > 100) return null;
+  const n = s.normalize('NFC').replace(/\s+/g, ' ').trim();
+  return /^[\p{L}\p{N}][\p{L}\p{N} _'-]{1,19}$/u.test(n) ? n : null;
+}
+
+async function board(db, n) {
+  const list = db.prepare('SELECT n, name, win AS day FROM runs WHERE side = ? AND name IS NOT NULL ORDER BY win, at LIMIT ?');
+  const got = await db.batch(RULES.sides.map(s => list.bind(s, RULES.top)));
+  const out = { sides: Object.fromEntries(RULES.sides.map((s, i) => [s, got[i].results])) };
+  if (n) {
+    const me = await db.prepare('SELECT n, name, side, win AS day, at FROM runs WHERE n = ? AND name IS NOT NULL').bind(n).first();
+    if (me) {
+      const r = await db.prepare('SELECT COUNT(*) AS c FROM runs WHERE side = ?1 AND name IS NOT NULL AND (win < ?2 OR (win = ?2 AND at < ?3))').bind(me.side, me.day, me.at).first();
+      out.me = { n: me.n, name: me.name, side: me.side, day: me.day, rank: r.c + 1 };
+    }
+  }
+  return out;
+}
+
+async function api(req, env, path) {
+  const db = env.DB;
+  if (req.method == 'GET' && path == '/api/scores') {
+    const n = +new URL(req.url).searchParams.get('n');
+    return json(await board(db, Number.isSafeInteger(n) && n > 0 ? n : 0));
+  }
+  if (req.method != 'POST') return no('method', 405);
+  /* Only a page at this address can send JSON here: browsers ask first from anywhere else, and nobody answers. */
+  if (!/^application\/json\b/.test(req.headers.get('content-type') || '')) return no('type', 415);
+  if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || '-' })).success) return no('busy', 429);
+  const text = await req.text();
+  if (text.length > 1000) return no('size', 413);
+  let q;
+  try { q = JSON.parse(text) } catch { return no('json') }
+  if (!q || typeof q != 'object') return no('json');
+
+  if (path == '/api/runs') {
+    if (!RULES.sides.includes(q.side) || !isDay(q.day)) return no('input');
+    const id = crypto.randomUUID().replaceAll('-', '');
+    await db.prepare('INSERT INTO runs (id, side, start, day) VALUES (?, ?, ?, ?)').bind(id, q.side, Date.now(), q.day).run();
+    return json({ id }, 201);
+  }
+  if (!isId(q.id)) return no('input');
+  if (path == '/api/runs/day') {
+    if (!isDay(q.day)) return no('input');
+    const r = await db.prepare('UPDATE runs SET day = MAX(day, ?) WHERE id = ? RETURNING day').bind(q.day, q.id).first();
+    return r ? json({ day: r.day }) : no('unknown', 404);
+  }
+  if (path == '/api/scores/remove') {
+    await db.prepare('UPDATE runs SET name = NULL, win = NULL, at = NULL WHERE id = ?').bind(q.id).run();
+    return json(await board(db));
+  }
+  if (path == '/api/scores') {
+    const name = cleanName(q.name);
+    if (!name) return no('name');
+    if (!isDay(q.day)) return no('input');
+    const run = await db.prepare('SELECT * FROM runs WHERE id = ?').bind(q.id).first();
+    if (!run) return no('unknown', 404);
+    if (run.name == null) {
+      const wait = run.start + RULES.minTime - Date.now();
+      if (wait > 0) return no('soon', 409, { minutes: Math.ceil(wait / 60e3) });
+      if (q.day < run.day) return no('later', 409, { day: run.day });
+      if (q.day < RULES.minDay[run.side]) return no('day', 409);
+    }
+    /* An entry keeps its day and its place, only the name can change. */
+    await db.prepare('UPDATE runs SET win = COALESCE(win, ?), day = MAX(day, ?), at = COALESCE(at, ?), name = ? WHERE id = ?').bind(q.day, q.day, Date.now(), name, q.id).run();
+    return json(await board(db, run.n));
+  }
+  return no('path', 404);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!HOSTS.includes(url.hostname)) return no('preview', 404);
+    try { return await api(req, env, url.pathname) } catch (e) { console.error(e); return no('down', 503) }
+  },
+};

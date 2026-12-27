@@ -148,6 +148,25 @@ publishing: `npx wrangler deploy --dry-run`.
 
 Campaigns are saved in the browser per address, so a change of address leaves them behind.
 
+### Leaderboard
+
+Menu, Leaderboard, and after a win: the fastest campaigns of each side, by the day in the game. Entering a
+nickname is voluntary. `worker/index.js` answers under `/api/` and keeps everything in the D1 database
+`leaderboard` (`migrations/`). Without it, for example at another address, the game plays on and says so.
+
+A campaign gets a secret id from the server once its first days have passed, and reports its day every ten days and at
+the goal (`lbSee()`). A result counts if the campaign has been known for 15 minutes, was never seen on a later day, and
+took at least 30 days (`RULES`). That stops edited saves and invented results, not somebody who writes a
+program to imitate a whole campaign: the game runs in the player's browser, so nothing there can be secret.
+
+Take a rude name off, at Cloudflare under D1, `leaderboard`, Console (the number comes from the first line):
+
+    SELECT n, side, win, name FROM runs WHERE name IS NOT NULL ORDER BY at DESC;
+    UPDATE runs SET name = NULL, win = NULL, at = NULL WHERE n = 123;
+
+Try it: `npx wrangler d1 migrations apply leaderboard --local`, then `npx wrangler dev`. A new migration has to be
+applied by hand with `--remote` before the merge that needs it.
+
 ## Tests
 
     npm install && npx playwright install chromium
@@ -157,6 +176,7 @@ Campaigns are saved in the browser per address, so a change of address leaves th
     npm run test:bot # random clicking
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
     node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
+    node tests/leaderboard.js  # the score service and its page in the game (add `phone`, and `de` for German)
     node tests/chart.js        # a selected star glides to the middle of the chart (add `phone`)
     node tests/route.js        # flying inside a system: a smooth line around the sun (add `phone`)
     node tests/contracts.js    # every contract list shows all it pays (add `phone`, and `de` for German)
