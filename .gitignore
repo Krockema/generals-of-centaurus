@@ -1,4 +1,5 @@
 node_modules/
+.wrangler/
 ships/out/
 tests/shots/
 tests/sim.gen.js

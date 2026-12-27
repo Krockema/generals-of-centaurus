@@ -1,0 +1,12 @@
+{
+  // Cloudflare Worker that serves the game as static files. See "Publishing" in README.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "generals-of-centaurus",
+  "compatibility_date": "2026-12-01",
+  // What is published from here is decided by .assetsignore.
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "generals-of-centaurus.app", "custom_domain": true }],
+  // Players only get the address above: campaigns are saved per address. Previews of branches still get their own.
+  "workers_dev": false,
+  "preview_urls": true
+}

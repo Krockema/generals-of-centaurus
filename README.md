@@ -131,6 +131,21 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     SCULTA_DIR=/path/to/that/folder ships/build.sh p_int.s
     cd ships && node tojson.js f_int
 
+## Publishing
+
+A Cloudflare Worker called `generals-of-centaurus` serves the game at
+https://generals-of-centaurus.app. Cloudflare watches this repository and publishes `main`
+after every merge; other branches get a preview address of their own.
+
+- `wrangler.jsonc`: name, address and settings. The name has to match the Worker at Cloudflare.
+- `.assetsignore`: the files that are published. It leaves everything out except what it
+  lists, so a new folder the game loads from has to be added there.
+
+Try it as Cloudflare serves it: `npx wrangler dev`. See what would be published, without
+publishing: `npx wrangler deploy --dry-run`.
+
+Campaigns are saved in the browser per address, so a change of address leaves them behind.
+
 ## Tests
 
     npm install && npx playwright install chromium
