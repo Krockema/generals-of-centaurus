@@ -887,6 +887,7 @@ window.LANG_DE={
 "The fastest campaigns of each side. Days in the game count, not your playing time.":"Die schnellsten Feldzüge jeder Seite. Es zählen die Tage im Spiel, nicht deine Spielzeit.",
 "Loading…":"Lädt …",
 "While you play, the game now and then reports the day of your campaign, without a name, so that results can be checked.":"Während du spielst, meldet das Spiel ab und zu den Tag deines Feldzugs, ohne Namen, damit Ergebnisse geprüft werden können.",
+"For the totals over all players the game also reports how long you play, your battles, and the ships destroyed and lost in them. No name goes with it, and nothing is stored in your browser for it. To count players, the server turns your internet address and browser type into a code that cannot be linked to the next day. If your browser asks not to be tracked, none of this is sent.":"Für die Gesamtzahlen aller Spieler meldet das Spiel außerdem, wie lange du spielst, deine Schlachten und die Schiffe, die darin zerstört wurden oder verloren gingen. Ein Name ist nicht dabei, und in deinem Browser wird dafür nichts gespeichert. Um Spieler zu zählen, macht der Server aus deiner Internetadresse und deinem Browsertyp einen Code, der sich nicht mit dem nächsten Tag verbinden lässt. Bittet dein Browser darum, nicht verfolgt zu werden, wird davon nichts gesendet.",
 "New campaign":"Neuer Feldzug",
 "Import":"Importieren",
 "Campaign {0}</span>{1}":"Feldzug {0}</span>{1}",

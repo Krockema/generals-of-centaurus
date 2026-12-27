@@ -167,6 +167,22 @@ Take a rude name off, at Cloudflare under D1, `leaderboard`, Console (the number
 Try it: `npx wrangler d1 migrations apply leaderboard --local`, then `npx wrangler dev`. A new migration has to be
 applied by hand with `--remote` before the merge that needs it.
 
+### Totals over all players
+
+https://generals-of-centaurus.app/stats shows enemy ships destroyed, own ships lost, hours, battles and players, with a
+text ready to post. `?from=2027-01-01&to=2027-01-07` picks days. Nothing links to the page, but anybody with the address can open it.
+
+The game sends what was played (`TOLD` in `index.html`) after the first minute, then every ten minutes and when its window is
+hidden. Only real battles count, not the simulator or the practice battle, and time only while somebody is playing.
+`worker/stats.js` adds it up per day. Fighters and parts of stations are no ships, towed ships are not lost.
+
+Players are counted without storing anything in their browser: address and browser type are hashed with a salt that is made
+anew each day, and the first report of a day deletes the old ones. So somebody who plays on three days counts three
+times, and the page gives a range. Browsers that ask not to be tracked send nothing. The leaderboard page tells players all this.
+
+Reports can be made up. The limits in `MAX` keep that small, and a day that looks wrong can be deleted at Cloudflare:
+`DELETE FROM stat_day WHERE day = '2027-01-03'`.
+
 ## Tests
 
     npm install && npx playwright install chromium
@@ -176,6 +192,7 @@ applied by hand with `--remote` before the merge that needs it.
     npm run test:bot # random clicking
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
     node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
+    node tests/totals.js       # totals over all players: what the game reports and the server counts (needs no `npm start`)
     node tests/leaderboard.js  # the score service and its page in the game (add `phone`, and `de` for German)
     node tests/chart.js        # a selected star glides to the middle of the chart (add `phone`)
     node tests/route.js        # flying inside a system: a smooth line around the sun (add `phone`)

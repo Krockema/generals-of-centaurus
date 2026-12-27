@@ -1,4 +1,4 @@
-/* The leaderboard. Everything else is served from the static files.
+/* The leaderboard. The totals over all players are in stats.js, everything else is served from the static files.
    POST /api/runs {side,day}          a campaign begins (or is opened here for the first time): gives it its secret id
    POST /api/runs/day {id,day}        the campaign has got this far
    GET  /api/scores[?n=row]           the fastest of each side, and the place of one row
@@ -6,6 +6,8 @@
    POST /api/scores/remove {id}       take it off again
    The game runs in the player's browser, so a result can't be proven. What is checked: the campaign was known here for a
    while, it was never seen on a later day than the one it claims to have won on, and the day is not absurdly early. */
+import { stats } from './stats.js';
+
 export const RULES = {
   sides: [0, 2, 3],
   minDay: { 0: 30, 2: 30, 3: 30 }, // the bot in tests/campaign.js needs 72 days at best, a very good player maybe half
@@ -95,6 +97,7 @@ async function api(req, env, path) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    try { const s = await stats(req, env); if (s) return s } catch (e) { console.error(e); return no('down', 503) }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (!HOSTS.includes(url.hostname)) return no('preview', 404);
     try { return await api(req, env, url.pathname) } catch (e) { console.error(e); return no('down', 503) }
