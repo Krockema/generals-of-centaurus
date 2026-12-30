@@ -1893,7 +1893,6 @@ function init3(){if(!window.THREE)return null;try{const T=THREE,rn=new T.WebGLRe
  for(const rot of [[0,0,0],[Math.PI/2,0,0],[0,0,Math.PI/2]]){const l=new T.Line(cg,new T.LineBasicMaterial({color:0xe6f0fa,transparent:true,opacity:.28}));l.rotation.set(...rot);orb.add(l)}orb.scale.setScalar(ORB);sc.add(orb);
  const r={hx,HN,combs,shells,bd,lamps,rn,sc,cam,grid,drop,shot,rib,RN,beams,fxs,heads,rings,pts,PN,pp:{v:new Float32Array(PN*3),life:new Float32Array(PN),max:new Float32Array(PN),col:new Float32Array(PN*3),i:0},orb,spr,tex,shake:0,meshes:new Map(),az:-.5,el:.42,dist:920,w:0,h:0,B:null,v:new T.Vector3(),ray:new T.Raycaster(),up:new T.Vector3(0,1,0),d:new T.Vector3(),tg:new T.Vector3(0,-30,0),cw:crowd(sc)};initBoom(r);return r}catch(e){return null}}
 function helixTex(T){const c=document.createElement('canvas'),W=c.width=256,H=c.height=64,x=c.getContext('2d'),A=24,y=(q,g)=>H/2+A*Math.cos(q/W*6.2832+g),z=(q,g)=>Math.sin(q/W*6.2832+g);x.fillStyle='#000';x.fillRect(0,0,W,H);x.lineCap='round';
- for(let i=0;i<6;i++){const q=(i+.5)*W/6;x.strokeStyle='rgba(150,60,215,.4)';x.lineWidth=5;x.beginPath();x.moveTo(q,y(q,0));x.lineTo(q,y(q,Math.PI));x.stroke()}
  for(const front of [0,1])for(const g of [0,Math.PI])for(let q=-12;q<W+12;q+=2){const d=z(q+1,g);if((d>0?1:0)!=front)continue;const b=.38+.62*(d*.5+.5),L=(w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(q,y(q,g));x.lineTo(q+2,y(q+2,g));x.stroke()};L(13,`rgb(${204*b*.62|0},${76*b*.62|0},${255*b*.62|0})`);L(8,`rgb(${215*b|0},${95*b|0},${255*b|0})`);if(front)L(4,`rgb(${255*b|0},${205*b|0},${255*b|0})`)}
  const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.anisotropy=8;return t}
 /* A ball of six-sided cells (and the twelve five-sided ones a ball needs), each a fan of flat triangles. k: 0 in the middle of a cell and 1 at its rim, then a number of its own. */
@@ -2391,7 +2390,7 @@ function draw3(){const B=BT.B,r=R3,T=THREE,cv=$('#bc3'),ov=$('#bc');if(!cv||!ov)
   if(!f||nr>1400||l<12){ribbon(ax,ay,az,bx,by,bz,w,k,k);ribbon(ax,ay,az,bx,by,bz,cw,h,h);return}
   const q=Math.hypot(dx,dy)||1,ux=dy/q,uy=-dx/q,vx=-uy*dz/l,vy=ux*dz/l,vz=(dx*uy-dy*ux)/l,T0=CALM?B.t*.25:B.t,at=(P,t,o,j,b)=>P.push(ax+dx*t+ux*o+vx*j,ay+dy*t+uy*o+vy*j,az+dz*t+vz*j,b);
   if(f==1){const tk=Math.floor(T0*22),rn=i=>{const x=Math.sin(i*12.9898+tk*78.233+id*37.719)*43758.5453;return x-Math.floor(x)},P=[];for(let i=0;i<=n;i++){const e=i&&i<n?w*1.1:0;at(P,i/n,(rn(i)-.5)*e,(rn(i+50)-.5)*e,.6+.5*rn(i+99))}strip(P,w*.9,k);strip(P,cw,h);return}
-  if(nx>=r.HN)return;const g=r.hx.geometry.attributes,W=Math.min(12,3+w*.22),AX=ax-500,AZ=ay-280,BX=bx-500,BZ=by-280,ex=cp.x-AX,ey=cp.y-az,ez=cp.z-AZ;let X=dz*ez-dy*ey,Y=dy*ex-dx*ez,Z=dx*ey-dz*ex;const e=W/2/(Math.hypot(X,Y,Z)||1);X*=e;Y*=e;Z*=e;const u0=-T0*2.2+id*.37,u1=u0+l/(W*3.6);
+  if(nx>=r.HN)return;const g=r.hx.geometry.attributes,W=Math.min(6,1.5+w*.11),AX=ax-500,AZ=ay-280,BX=bx-500,BZ=by-280,ex=cp.x-AX,ey=cp.y-az,ez=cp.z-AZ;let X=dz*ez-dy*ey,Y=dy*ex-dx*ez,Z=dx*ey-dz*ex;const e=W/2/(Math.hypot(X,Y,Z)||1);X*=e;Y*=e;Z*=e;const u0=-T0*2.2+id*.37,u1=u0+l/(W*5);
   g.position.array.set([AX-X,az-Y,AZ-Z,AX+X,az+Y,AZ+Z,BX-X,bz-Y,BZ-Z,BX+X,bz+Y,BZ+Z],nx*12);g.color.array.fill(a*1.6,nx*12,nx*12+12);g.uv.array.set([u0,0,u0,1,u1,0,u1,1],nx*8);nx++};
  const lampQ=[];
  holoStep(performance.now()/1000);const nw=new Set();let bmL=0,bmS=0;let nd=0;const dp=r.drop.geometry.attributes.position.array;
@@ -2923,7 +2922,7 @@ function fxCard(m,t,fa){const ec=ECOL[fa].map(v=>Math.round(v*255)).join(),eh=`r
  /* the beam of this side, as zap draws it in battle */
  const Z=(x,ax,ay,bx,by,w,cw,a,ph)=>{const c=`rgb(${ec})`,n=w>5?9:16,X=q=>ax+(bx-ax)*q,Y=q=>ay+(by-ay)*q,path=(N,f,W,col,al)=>{x.globalAlpha=clamp(al,0,1);x.strokeStyle=col;x.lineWidth=W;x.lineCap='round';x.lineJoin='round';x.beginPath();for(let i=0;i<=N;i++){const q=i/N;x[i?'lineTo':'moveTo'](X(q),Y(q)+f(i,q))}x.stroke()};
   if(fa==1){const tk=Math.floor(t*(CALM?4:20)),f=i=>{const v=Math.sin(i*12.99+tk*78.2)*43758.5;return i&&i<n?(v-Math.floor(v)-.5)*w*1.3:0};path(n,f,w,c,a*.45);path(n,f,cw,eh,a)}
-  else if(fa==2){const R0=Math.min(2.4,1.1+w*.17),K=6.2832/(R0*7.2),N=Math.max(24,Math.round((bx-ax)*1.6)),wv=(q,g)=>Math.cos(q*(bx-ax)*K-t*14+g)*R0;for(const front of [0,1])for(const g of [0,Math.PI])for(let i=0;i<N;i++){const q=i/N,p=(i+1)/N,d=Math.sin((q+p)/2*(bx-ax)*K-t*14+g);if((d>0?1:0)!=front)continue;L(x,X(q),Y(q)+wv(q,g),X(p),Y(p)+wv(p,g),R0*.42,c,a*(.45+.4*d))}}
+  else if(fa==2){const R0=Math.min(1.2,.55+w*.085),K=6.2832/(R0*10),N=Math.max(24,Math.round((bx-ax)*1.6)),wv=(q,g)=>Math.cos(q*(bx-ax)*K-t*14+g)*R0;for(const front of [0,1])for(const g of [0,Math.PI])for(let i=0;i<N;i++){const q=i/N,p=(i+1)/N,d=Math.sin((q+p)/2*(bx-ax)*K-t*14+g);if((d>0?1:0)!=front)continue;L(x,X(q),Y(q)+wv(q,g),X(p),Y(p)+wv(p,g),R0*.5,c,a*(.5+.45*d))}}
   else if(fa==3){L(x,ax,ay,bx,by,w*.5,c,a*.45);L(x,ax,ay,bx,by,cw*.6,eh,a);if(ph!=null)G(x,X(ph),Y(ph),2.4+w*.5,ec,a)}
   else{L(x,ax,ay,bx,by,w,c,a*.45);L(x,ax,ay,bx,by,cw,'#fff',a)}};
  const D=(rec,f,pitch)=>({rec,pitch,draw:x=>{x.globalCompositeOperation='lighter';f(x);x.globalAlpha=1}});
