@@ -36,6 +36,12 @@ The big hulls are opened by conquest (`BAL.base.ladder`): the first place you tu
 a base allows Heavy Hulls, the second Fleet Link, the third Siege Lances and Carrier
 Decks. A base you lose later still counts.
 
+Raider stations are captured, not blown up. When the core gives up, the station is yours with every module
+your ships spared, and they only shoot at modules on your order (`spare()`). Keep it as a base or scrap it for credits.
+No two places are alike: `planOf()` gives each den and many outposts a plan (twin stations, hollow rock, minefield,
+warships in the dock) or a twist (reinforcements, solar storm, treasure ship), always the same for a place. Before the
+attack you can hire raiders for credits or half the pay. The numbers are in `BAL.base`.
+
 Stations are real targets in battle: a core, a shield generator and modules that can
 be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
 `crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
@@ -265,6 +271,7 @@ server do. When something new is stored or sent, change it there too, in both la
     npm test         # plays all three endings
     npm run test:bot # random clicking
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
+    node tests/stations-ui.js  # raider stations: briefing, every plan and twist, capture, scrap or keep (add `phone`, and `de` for German)
     node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
     node tests/totals.js       # totals over all players: what the game reports and the server counts (needs no `npm start`)
     node tests/leaderboard.js  # the score service and its page in the game (add `phone`, and `de` for German)
@@ -281,6 +288,7 @@ server do. When something new is stored or sent, change it there too, in both la
     node tests/tutorial.js     # plays the tutorial on a desktop and a phone screen, and skips it
     node tests/settings.js     # range and reactor settings stay with their ship
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
+    node tests/stations.js     # win rate against every kind of raider station (HIRE=1 with hired raiders)
     node tests/manoeuvres.js   # do Get behind and Fly-by pay, against no orders at all?
     node tests/broadside.js    # do the long ships fight better side-on than bow on?
     node tests/simulator.js    # simulator, rehearsal and campaign slots leave the campaign alone (add `phone`)
