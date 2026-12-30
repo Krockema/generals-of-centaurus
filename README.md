@@ -97,6 +97,23 @@ scale, one line per ship that unfolds its guns and defences: behind the button B
 assists and the last five loadouts, shown under Record in the ship's page. Damage per gun
 needs the module: pass it as the last arguments of a new `hurt()` call.
 
+## Specials
+
+Every ship has one special per battle. `SP` lists them by class, `SPF` holds those that only
+one side has; always ask `spOf(u)`. The numbers sit in `BAL.sk`.
+
+| Class | Iskari | Foundry |
+|---|---|---|
+| Science Vessel | Repair Wave | Salvage Weld: welds hull, more for every wreck in reach. Its small repair mends hull too |
+| Command Cruiser | EMP Burst | Override: an enemy ship fights for you for 8 seconds and fires twice as fast, yours fights for the enemy for 4 |
+| Destroyer | Bulwark | Dig In: stands still, takes less damage, draws fire, all guns fire all round |
+| Siege Lancer | Chain Beam: jumps to up to four ships | Nova Shot |
+| Carrier | Final Dive: its fighters dive into the target | Scramble |
+
+Raiders fly with the shared ones. A ship that is taken over changes `u.side` for that time and
+keeps its home in `u.hs`: use `homeOf(u)` for anything that counts ships.
+`node tests/skills.js 3cmd` compares a special with the shared one it replaces and with none.
+
 ## Captains
 
 Three captains at most, one per ship, moved between ships at any dock. They are never
