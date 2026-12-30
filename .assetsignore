@@ -5,6 +5,10 @@
 !/impressum.html
 !/privacy.html
 !/legal.css
+!/favicon.ico
+!/manifest.webmanifest
+!/icons
+/icons/build.js
 !/lang
 !/lib
 !/models

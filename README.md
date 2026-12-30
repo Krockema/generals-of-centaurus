@@ -201,6 +201,8 @@ after every merge; other branches get a preview address of their own.
   lists, so a new folder the game loads from has to be added there.
 - `preview.jpg`: the picture that Reddit, WhatsApp and others show for a link to the game. The tags for it are at the top of
   `index.html`. After changing the picture, give it a new file name: these sites keep the old one for a while.
+- `icons/`, `favicon.ico`, `manifest.webmanifest`: the game's icon for browser tabs, bookmarks and home screens. Change the
+  drawing in `icons/build.js`, then run `node icons/build.js`.
 
 Try it as Cloudflare serves it: `npx wrangler dev`. See what would be published, without
 publishing: `npx wrangler deploy --dry-run`.
