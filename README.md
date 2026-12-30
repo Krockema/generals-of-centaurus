@@ -38,6 +38,7 @@ Decks. A base you lose later still counts.
 
 Raider stations are captured, not blown up. When the core gives up, the station is yours with every module
 your ships spared, and they only shoot at modules on your order (`spare()`). Keep it as a base or scrap it for credits.
+Its core burns until the battle is won (`burn3()`, picture only); the modules stay whole.
 No two places are alike: `planOf()` gives each den and many outposts a plan (twin stations, hollow rock, minefield,
 warships in the dock) or a twist (reinforcements, solar storm, treasure ship), always the same for a place. Before the
 attack you can hire raiders for credits or half the pay. The numbers are in `BAL.base`.
