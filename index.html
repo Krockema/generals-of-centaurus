@@ -1872,10 +1872,6 @@ function init3(){if(!window.THREE)return null;try{const T=THREE,rn=new T.WebGLRe
  rbg.setAttribute('position',new T.BufferAttribute(new Float32Array(RN*12),3));rbg.setAttribute('color',new T.BufferAttribute(new Float32Array(RN*12),3));rbg.setAttribute('uv',new T.BufferAttribute(ruv,2));rbg.setIndex(new T.BufferAttribute(ridx,1));
  const sc2=document.createElement('canvas');sc2.width=8;sc2.height=32;const sx=sc2.getContext('2d'),sg=sx.createLinearGradient(0,0,0,32);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.35,'rgba(255,255,255,.45)');sg.addColorStop(.5,'rgba(255,255,255,1)');sg.addColorStop(.65,'rgba(255,255,255,.45)');sg.addColorStop(1,'rgba(255,255,255,0)');sx.fillStyle=sg;sx.fillRect(0,0,8,32);
  const rib=new T.Mesh(rbg,new T.MeshBasicMaterial({map:new T.CanvasTexture(sc2),vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));rib.frustumCulled=false;sc.add(rib);
- /* Iskari beams: one strip each, its picture is one turn of two strands and slides along, so they seem to spin. The strand in front is bright, the one behind dim. */
- const HN=160,hbg=new T.BufferGeometry(),hix=new Uint16Array(HN*6);for(let i=0;i<HN;i++)hix.set([i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3],i*6);
- for(const [k,n] of [['position',12],['color',12],['uv',8]])hbg.setAttribute(k,new T.BufferAttribute(new Float32Array(HN*n),n/4));hbg.setIndex(new T.BufferAttribute(hix,1));
- const hx=new T.Mesh(hbg,new T.MeshBasicMaterial({map:helixTex(T),vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));hx.frustumCulled=false;sc.add(hx);
  const pool=(n,mk)=>{const a=[];for(let i=0;i<n;i++){const o=mk();o.visible=false;sc.add(o);a.push(o)}return a};
  const beams=pool(28,()=>new T.Mesh(new T.CylinderGeometry(1,1,1,7,1,true),new T.MeshBasicMaterial({color:0xffffff,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})));
  const fxs=pool(230,()=>spr(0xffffff,1)),heads=pool(90,()=>spr(0xffc890,1));
@@ -1891,10 +1887,7 @@ function init3(){if(!window.THREE)return null;try{const T=THREE,rn=new T.WebGLRe
  const pts=new T.Points(pg,new T.PointsMaterial({size:10,map:tex,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));pts.frustumCulled=false;sc.add(pts);
  const orb=new T.Group();const cg=new T.BufferGeometry().setFromPoints(Array.from({length:65},(_,i)=>new T.Vector3(Math.cos(i/64*6.2832),0,Math.sin(i/64*6.2832))));
  for(const rot of [[0,0,0],[Math.PI/2,0,0],[0,0,Math.PI/2]]){const l=new T.Line(cg,new T.LineBasicMaterial({color:0xe6f0fa,transparent:true,opacity:.28}));l.rotation.set(...rot);orb.add(l)}orb.scale.setScalar(ORB);sc.add(orb);
- const r={hx,HN,combs,shells,bd,lamps,rn,sc,cam,grid,drop,shot,rib,RN,beams,fxs,heads,rings,pts,PN,pp:{v:new Float32Array(PN*3),life:new Float32Array(PN),max:new Float32Array(PN),col:new Float32Array(PN*3),i:0},orb,spr,tex,shake:0,meshes:new Map(),az:-.5,el:.42,dist:920,w:0,h:0,B:null,v:new T.Vector3(),ray:new T.Raycaster(),up:new T.Vector3(0,1,0),d:new T.Vector3(),tg:new T.Vector3(0,-30,0),cw:crowd(sc)};initBoom(r);return r}catch(e){return null}}
-function helixTex(T){const c=document.createElement('canvas'),W=c.width=256,H=c.height=64,x=c.getContext('2d'),A=24,y=(q,g)=>H/2+A*Math.cos(q/W*6.2832+g),z=(q,g)=>Math.sin(q/W*6.2832+g);x.fillStyle='#000';x.fillRect(0,0,W,H);x.lineCap='round';
- for(const front of [0,1])for(const g of [0,Math.PI])for(let q=-12;q<W+12;q+=2){const d=z(q+1,g);if((d>0?1:0)!=front)continue;const b=.38+.62*(d*.5+.5),L=(w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(q,y(q,g));x.lineTo(q+2,y(q+2,g));x.stroke()};L(13,`rgb(${204*b*.62|0},${76*b*.62|0},${255*b*.62|0})`);L(8,`rgb(${215*b|0},${95*b|0},${255*b|0})`);if(front)L(4,`rgb(${255*b|0},${205*b|0},${255*b|0})`)}
- const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.anisotropy=8;return t}
+ const r={combs,shells,bd,lamps,rn,sc,cam,grid,drop,shot,rib,RN,beams,fxs,heads,rings,pts,PN,pp:{v:new Float32Array(PN*3),life:new Float32Array(PN),max:new Float32Array(PN),col:new Float32Array(PN*3),i:0},orb,spr,tex,shake:0,meshes:new Map(),az:-.5,el:.42,dist:920,w:0,h:0,B:null,v:new T.Vector3(),ray:new T.Raycaster(),up:new T.Vector3(0,1,0),d:new T.Vector3(),tg:new T.Vector3(0,-30,0),cw:crowd(sc)};initBoom(r);return r}catch(e){return null}}
 /* A ball of six-sided cells (and the twelve five-sided ones a ball needs), each a fan of flat triangles. k: 0 in the middle of a cell and 1 at its rim, then a number of its own. */
 function combBall(f){const {V,I}=rockBall(f),N=V.map(()=>[]),P=[],K=[];for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]],m=[0,1,2].map(j=>V[t[0]][j]+V[t[1]][j]+V[t[2]][j]),l=Math.hypot(...m),c=m.map(q=>q/l);for(const v of t)N[v].push(c)}
  V.forEach((v,i)=>{const C=N[i],d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],x=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],u=x(v,C[0]),w=x(v,u),id=i*.618%1;C.sort((a,b)=>Math.atan2(d(a,u),d(a,w))-Math.atan2(d(b,u),d(b,w)));C.forEach((a,j)=>{const b=C[(j+1)%C.length];P.push(...v,...a,...b);K.push(0,id,1,id,1,id)})});
@@ -2328,6 +2321,7 @@ function model(cls,side,fit,fa,o){if(fa==null)fa=side?1:0;const Q=PAL[fa],T=THRE
 /* Energy weapons, point defence and railguns shine in the colour of the side that built the ship, and burn in its own way (zap in draw3). ECOR is the hot middle. Shells and rockets keep the colour of fire.
    0 Concord: calm, clean blue. 1 raiders: ragged, sputtering red. 2 Iskari: two thin violet strands turning round each other like DNA, nothing in the middle (hx). 3 Foundry: one thin green line with a small orb running along it, never two at a time. */
 const ECOL=[[.2,.68,1],[1,.24,.12],[.8,.3,1],[.5,1,.12]],ECOR=[[.9,.97,1],[1,.8,.5],[1,.88,1],[.95,1,.72]],EKIND={laser:1,lance:1,pulse:1,plasma:1,rail:1,nova:1,pd:1};
+let ISK=+(/[?&]iskari=([1-4])/.exec(location.search)||[0,1])[1];
 const C3=[[1,.72,.3],[1,.42,.34],[.5,.89,.77]],ENG=[[.35,.7,1],[1,.5,.25],[.65,.45,1],[.6,1,.35]];
 function tipBox(x,px,py,lines,w,h){x.font='500 14px '+UI.F;const tw=Math.max(...lines.map(l=>x.measureText(l).width))+26,th=lines.length*19+15;let bx=clamp(px-tw/2,8,Math.max(8,w-tw-8)),by=py-th;if(by<8)by=py+34;x.beginPath();x.roundRect?x.roundRect(bx,by,tw,th,14):x.rect(bx,by,tw,th);x.fillStyle='rgba(24,30,58,.92)';x.fill();x.strokeStyle='rgba(255,255,255,.26)';x.lineWidth=1;x.stroke();x.textAlign='left';lines.forEach((l,i)=>{x.font=(i?'400':'600')+' 14px '+UI.F;x.fillStyle=i?'#c3cfe2':'#fff';x.fillText(l,bx+13,by+21+i*19)});x.textAlign='center'}
 /* ---------- battle camera ----------
@@ -2374,7 +2368,7 @@ function draw3(){const B=BT.B,r=R3,T=THREE,cv=$('#bc3'),ov=$('#bc');if(!cv||!ov)
  const seg=(ax,ay,az,bx,by,bz,c1,c2)=>{if(ns>=2600)return;p.set([ax-500,az,ay-280,bx-500,bz,by-280],ns*6);c.set([c1[0],c1[1],c1[2],c2[0],c2[1],c2[2]],ns*6);ns++};
  const sc=(k,a)=>[k[0]*a,k[1]*a,k[2]*a];
  /* ribbon: a camera-facing glowing strip from A to B (sim coords), width w. All tracers, beams and trails go through it, because plain GL lines are one pixel wide. */
- let nr=0,nx=0;const RP=r.rib.geometry.attributes.position.array,RC=r.rib.geometry.attributes.color.array,cp=r.cam.position;
+ let nr=0;const RP=r.rib.geometry.attributes.position.array,RC=r.rib.geometry.attributes.color.array,cp=r.cam.position;
  const ribbon=(ax,ay,az,bx,by,bz,w,c1,c2)=>{if(nr>=r.RN)return;const AX=ax-500,AY=az,AZ=ay-280,BX=bx-500,BY=bz,BZ=by-280,dx=BX-AX,dy=BY-AY,dz=BZ-AZ,ex=cp.x-AX,ey=cp.y-AY,ez=cp.z-AZ;let sx=dy*ez-dz*ey,sy=dz*ex-dx*ez,sz=dx*ey-dy*ex;const l=Math.hypot(sx,sy,sz)||1,k=w/2/l;sx*=k;sy*=k;sz*=k;
   RP.set([AX-sx,AY-sy,AZ-sz,AX+sx,AY+sy,AZ+sz,BX-sx,BY-sy,BZ-sz,BX+sx,BY+sy,BZ+sz],nr*12);RC.set([c1[0],c1[1],c1[2],c1[0],c1[1],c1[2],c2[0],c2[1],c2[2],c2[0],c2[1],c2[2]],nr*12);nr++};
  const head=(X,Y,Z,s,k)=>{if(nh>=r.heads.length)return;const m=r.heads[nh++];m.visible=true;m.position.set(X,Y,Z);m.scale.set(s,s,1);m.material.color.setRGB(k[0],k[1],k[2])};
@@ -2382,7 +2376,7 @@ function draw3(){const B=BT.B,r=R3,T=THREE,cv=$('#bc3'),ov=$('#bc');if(!cv||!ov)
  const kc=(k,f)=>EKIND[k]&&ECOL[f]||KC[k];
  /* a bent ribbon through the points P (x, y, z, brightness, ...). Neighbouring pieces share their corners, so nothing overlaps and the bends do not light up. */
  const strip=(P,w,k)=>{const n=P.length/4;if(nr+n>r.RN)return;const S=[];for(let i=0;i<n-1;i++){const a=i*4,dx=P[a+4]-P[a],dy=P[a+6]-P[a+2],dz=P[a+5]-P[a+1],ex=cp.x-P[a]+500,ey=cp.y-P[a+2],ez=cp.z-P[a+1]+280,x=dy*ez-dz*ey,y=dz*ex-dx*ez,z=dx*ey-dy*ex,l=Math.hypot(x,y,z)||1;S.push([x/l,y/l,z/l])}
-  let p0=null,p1=null,c0=null;for(let i=0;i<n;i++){const a=i*4,u=S[Math.max(0,i-1)],v=S[Math.min(n-2,i)],x=u[0]+v[0],y=u[1]+v[1],z=u[2]+v[2],l=Math.hypot(x,y,z)||1,q=w/2/l/Math.max(.55,(x*v[0]+y*v[1]+z*v[2])/l),X=P[a]-500,Y=P[a+2],Z=P[a+1]-280,b=P[a+3],q0=[X-x*q,Y-y*q,Z-z*q],q1=[X+x*q,Y+y*q,Z+z*q],c=[k[0]*b,k[1]*b,k[2]*b];
+  let p0=null,p1=null,c0=null;for(let i=0;i<n;i++){const a=i*4,u=S[Math.max(0,i-1)],v=S[Math.min(n-2,i)],x=u[0]+v[0],y=u[1]+v[1],z=u[2]+v[2],l=Math.hypot(x,y,z)||1,q=(w.length?w[i]:w)/2/l/Math.max(.55,(x*v[0]+y*v[1]+z*v[2])/l),X=P[a]-500,Y=P[a+2],Z=P[a+1]-280,b=P[a+3],q0=[X-x*q,Y-y*q,Z-z*q],q1=[X+x*q,Y+y*q,Z+z*q],c=[k[0]*b,k[1]*b,k[2]*b];
    if(i){RP.set([...p0,...p1,...q0,...q1],nr*12);RC.set([...c0,...c0,...c,...c],nr*12);nr++}p0=q0;p1=q1;c0=c}};
  /* one beam in the manner of side f. w: width of the glow, cw: of the hot middle, a: brightness, n: pieces it may use, id: keeps neighbours out of step, ph: where the Foundry's orb is, 0 to 1. A crowded picture falls back to the plain beam. */
  const zap=(ax,ay,az,bx,by,bz,w,cw,a,f,n,id,ph)=>{const k=sc(ECOL[f]||ECOL[0],a),h=sc(ECOR[f]||ECOR[0],a),dx=bx-ax,dy=by-ay,dz=bz-az,l=Math.hypot(dx,dy,dz)||1;
@@ -2390,8 +2384,11 @@ function draw3(){const B=BT.B,r=R3,T=THREE,cv=$('#bc3'),ov=$('#bc');if(!cv||!ov)
   if(!f||nr>1400||l<12){ribbon(ax,ay,az,bx,by,bz,w,k,k);ribbon(ax,ay,az,bx,by,bz,cw,h,h);return}
   const q=Math.hypot(dx,dy)||1,ux=dy/q,uy=-dx/q,vx=-uy*dz/l,vy=ux*dz/l,vz=(dx*uy-dy*ux)/l,T0=CALM?B.t*.25:B.t,at=(P,t,o,j,b)=>P.push(ax+dx*t+ux*o+vx*j,ay+dy*t+uy*o+vy*j,az+dz*t+vz*j,b);
   if(f==1){const tk=Math.floor(T0*22),rn=i=>{const x=Math.sin(i*12.9898+tk*78.233+id*37.719)*43758.5453;return x-Math.floor(x)},P=[];for(let i=0;i<=n;i++){const e=i&&i<n?w*1.1:0;at(P,i/n,(rn(i)-.5)*e,(rn(i+50)-.5)*e,.6+.5*rn(i+99))}strip(P,w*.9,k);strip(P,cw,h);return}
-  if(nx>=r.HN)return;const g=r.hx.geometry.attributes,W=Math.min(6,1.5+w*.11),AX=ax-500,AZ=ay-280,BX=bx-500,BZ=by-280,ex=cp.x-AX,ey=cp.y-az,ez=cp.z-AZ;let X=dz*ez-dy*ey,Y=dy*ex-dx*ez,Z=dx*ey-dz*ex;const e=W/2/(Math.hypot(X,Y,Z)||1);X*=e;Y*=e;Z*=e;const u0=-T0*2.2+id*.37,u1=u0+l/(W*5);
-  g.position.array.set([AX-X,az-Y,AZ-Z,AX+X,az+Y,AZ+Z,BX-X,bz-Y,BZ-Z,BX+X,bz+Y,BZ+Z],nx*12);g.color.array.fill(a*1.6,nx*12,nx*12+12);g.uv.array.set([u0,0,u0,1,u1,0,u1,1],nx*8);nx++};
+  /* Iskari, four looks to choose from (test version only: ?iskari=1 to 4) */
+  if(ISK==1){const m=n*3,P=[],Q=[],sp=Math.max(70,w*6),W=[],V=[];for(let i=0;i<=m;i++){const t=i/m,x=((t*l-T0*240-id*23)%sp+sp)%sp/sp,g=Math.exp(-Math.pow((x-.7)/(x>.7?.07:.22),2));at(P,t,0,0,.4+.75*g);at(Q,t,0,0,.3+.8*g);W.push(w*(.35+.55*g));V.push(cw*(.4+.6*g))}strip(P,W,k);strip(Q,V,h);return}
+  if(ISK==2){const m=n*2+4,P=[],A=Math.min(6,1.8+w*.22);for(let i=0;i<=m;i++){const t=i/m,e=A*Math.sin(t*3.1416),q=t*l/38-T0*6+id;at(P,t,e*Math.sin(q),e*.7*Math.sin(q*.63+1.3),1)}strip(P,w*.6,k);strip(P,cw*.6,h);return}
+  if(ISK==3){const R0=Math.min(9,2.6+w*.3);for(let i=0;i<3;i++){const an=i*2.0944+T0*1.2+id,P=[];at(P,0,Math.cos(an)*R0,Math.sin(an)*R0,.75);at(P,1,0,0,1.1);strip(P,Math.max(1.3,w*.28),k);strip(P,Math.max(.5,cw*.3),h)}return}
+  {const P=[],W=[],V=[],m=6;for(let i=0;i<=m;i++){const t=i/m;at(P,t,0,0,1.05-.25*t);W.push(w*(1.5-1.3*t));V.push(cw*(1.5-1.2*t))}strip(P,W,k);strip(P,V,h)}};
  const lampQ=[];
  holoStep(performance.now()/1000);const nw=new Set();let bmL=0,bmS=0;let nd=0;const dp=r.drop.geometry.attributes.position.array;
  for(const u of B.u){let m=r.meshes.get(u.id);if(u.cap&&m&&!m.userData.wait){if(!m.userData.capd){crowdDrop(r.cw,m);r.sc.remove(m);m=model(u.cls,0,u.fit,(B.u.find(q=>!q.side&&!MATE(q))||{fa:0}).fa,u);m.scale.multiplyScalar(BS(u.cls,u.fa));m.userData.tr=[];m.userData.capd=1;if(m.userData.sh)m.userData.sh.visible=false;m.position.set(u.x-500,u.z,u.y-280);m.rotation.y=Math.atan2(-u.fy,u.fx);r.meshes.set(u.id,m);r.sc.add(m);crowdAdd(r.cw,m)}continue}if(!u.alive){if(m){r.meshes.delete(u.id);crowdDrop(r.cw,m);r.bo.old.push(m);if(u.gone)r.sc.remove(m);else wreck3(r,u,m)}continue}
@@ -2477,7 +2474,6 @@ function draw3(){const B=BT.B,r=R3,T=THREE,cv=$('#bc3'),ov=$('#bc');if(!cv||!ov)
  for(const b of B.boats){if(b.t<0)continue;const X=b.x-500,Y=b.z,Z=b.y-280,L=B.u[b.to-1];head(X,Y,Z,11,[1,.75,.35]);if(Math.sin(b.t*9)>.3)head(X,Y+3,Z,16,[.5,1,.8]);if(L){const q=dist(b,L)||1;ribbon(b.x,b.y,b.z,b.x-(L.x-b.x)/q*20,b.y-(L.y-b.y)/q*20,b.z-(L.z-b.z)/q*20,3,[.7,.55,.3],[0,0,0])}}
  for(const f of B.flr){const X=f.x-500,Y=f.z,Z=f.y-280,k=Math.min(1,f.life)*(.7+.3*Math.random());head(X,Y,Z,26*k,[1,.75,.45]);head(X,Y,Z,9*k,[1,1,.9]);if(dt>0&&Math.random()<.7)emit(X,Y,Z,1,5,1.1,[.6,.4,.25])}
  stepBoom(r,dt,ribbon,head,lampQ);
- r.hx.visible=nx>0;r.hx.geometry.setDrawRange(0,nx*6);for(const k of ['position','color','uv'])r.hx.geometry.attributes[k].needsUpdate=true;
  r.rib.geometry.setDrawRange(0,nr*6);r.rib.geometry.attributes.position.needsUpdate=true;r.rib.geometry.attributes.color.needsUpdate=true;
  for(let i=nb;i<r.beams.length;i++)r.beams[i].visible=false;for(let i=nh;i<r.heads.length;i++)r.heads[i].visible=false;
  r.shot.geometry.setDrawRange(0,ns*2);r.shot.geometry.attributes.position.needsUpdate=true;r.shot.geometry.attributes.color.needsUpdate=true;
