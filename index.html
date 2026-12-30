@@ -2515,7 +2515,8 @@ function simUI(){simLoad();MODE='pick';simSave();const old=$('#sheet .smg')?$('#
  openSheet($t`<div class="row sb"><h2>Battle simulator</h2><button class="btn" data-a="close">Close</button></div><p class="dim">Try any ships against any others. It costs nothing, earns nothing and leaves your campaign as it is.</p>
  <div class="smg">${col('a',$t('Your side'),[0,2,3])}${col('b',$t('Enemy'),[1,0,2,3])}</div>
  <div class="smf"><div class="seg">${[$t('Open space'),$t('Asteroids')].map((t,i)=>`<button class="btn sm ${(SIM.rock?1:0)==i?'on':''}" data-a="simrock" data-v="${i}">${t}</button>`).join('')}</div><div class="vs" style="flex:1 1 220px;margin:0" title="Estimated strength"><span>${ic('fleet')}</span><i><u class="us" style="width:${pa/m*100}%"></u></i><b>${dec(pa.toFixed(1))}</b><span class="red">${ic('lair')}</span><i><u class="them" style="width:${pb/m*100}%"></u></i><b>${dec(pb.toFixed(1))}</b></div><button class="btn pri" data-a="simgo" ${SIM.a.length&&SIM.b.length?'':'disabled'}>${ic('atk')} Fight</button></div>`);$('#sheet').scrollTop=old;thumbs()}
-const simCopyOf=L=>L.map(s=>({...s,up:{...s.up},fit:s.fit&&s.fit.slice()}));
+/* The freighter and the seed have no upgrades (no s.up): their copy gets zeros. An empty list would turn every number of the ship into NaN. */
+const simCopyOf=L=>L.map(s=>({...s,up:{w:0,a:0,s:0,e:0,...s.up},fit:s.fit&&s.fit.slice()}));
 /* same: the last fight again, with the same rocks and the same enemy formation. */
 function simGo(same){simLoad();if(!SIM.a.length||!SIM.b.length)return;const o=same&&BT,mine=simCopyOf(SIM.a),f=o?null:{form:G.form,gord:G.gord},c=mine.find(s=>K_(s.cls)=='cmd');
  const ctx={title:$t('Simulation'),sim:1,mine,keep:o?BT.ctx.keep:f,field:o?BT.field:SIM.rock?{s:RI(1,99999),n:[2,3]}:null,eform:o?BT.eform:undefined};if(c){if(!o)G.gord=null;c.gen=GENO[G.gord]?G.gord:GENF[c.fa||0]}
