@@ -455,6 +455,10 @@ const BAL={
   fuel:1,watch:.5,         /* fuel depot: credits per fuel. Patrol hangar: ambushes within two jumps */
   fix:60,down:8,           /* credits to mend a module that was shot off; days a base is out of action when its core falls although you won */
   first:[18,26],every:[30,45],lead:6,spare:3, /* days until the first attack, days between attacks, least warning, days to spare on top of your way there */
+  waveK:1.09,rearK:1.07,fireK:.95,sabK:1.03,stormD:.95,merchK:1.06, /* attacks on your base: how strong the attackers are for each surprise, see RAIDS */
+  sab:40,                  /* sabotage: seconds until the station has its shield again */
+  fireT:35,fire:[260,.5], /* fire ship: seconds until it reaches the station, its hull, share of the core's hull it burns away */
+  merch:[200,50],merchHp:500, /* merchant in the dock: credits if it survives, more per jump, its hull */
   near:.5,weak:.8}         /* a fortress within two jumps: how likely its neighbours are picked, how strong the attackers are */
 };
 const DMG=BAL.dmg;
@@ -483,6 +487,19 @@ function mkStation(type,fa,str,mods,name,arms,grp,at){const L=STL[type],gun=cls=
    plan, how the place is built: twin (two stations cover each other's blind side), wall (a belt of rock with two gaps), mines (they guard the blind side), dock (warships in the yard, they launch later unless the yard is shot off).
    twist, what happens on the day: late (part of the garrison arrives later), storm (weak shields for everybody), prize (a treasure ship runs for it). */
 const PLANS=['twin','wall','mines','dock'],TWISTS=['late','storm','prize'];
+/* Surprises when somebody attacks your base, one per attack, known from the day it is announced (G.raid.ev): wave (every third ship comes later), rear (every third ship comes from behind, where the station cannot shoot),
+   fire (a ship full of explosives runs at the station), sab (the station starts without its shield), storm (weak shields for everybody), merch (a merchant is docked and pays if it survives).
+   raiders() marks the attackers, raidField() tells the battlefield, merchant() is the guest on your side. */
+const RAIDS=['wave','rear','fire','sab','storm','merch'],raidK=ev=>({wave:'waveK',rear:'rearK',fire:'fireK',sab:'sabK',storm:'stormD',merch:'merchK'})[ev],
+ raidField=(f,ev,seed)=>ev!='sab'&&ev!='storm'?f:{...(f||{s:seed||1,n:[0,0]}),...(ev=='sab'?{sab:BAL.base.sab}:{storm:1})},
+ merchant=()=>({id:'merch',cls:'frt',fa:0,name:'Merchant',hp:null,up:{w:0,a:0,s:0,e:0},xp:0,sp:0,merch:1});
+function raiders(budget,depth,fa,ev){const E=genEnemy(budget*(BAL.base[raidK(ev)]||1),depth,false,fa),by=E.slice().sort((a,b)=>power([b])-power([a]));
+ if(ev=='wave'||ev=='rear')by.forEach((s,i)=>{if(i%3==1)Object.assign(s,ev=='wave'?{late:BAL.base.late}:{rear:1})});
+ if(ev=='fire')E.push({id:'fire',cls:'frt',fa,name:'Fire ship',hp:null,up:{w:0,a:0,s:0,e:0},xp:0,sp:0,fire:1});return E}
+/* The fire ship has reached the station: the shield generator and one module are gone, the core burns. */
+function fireHit(B,u,c){u.alive=false;u.dt=B.t;u.blew=1;fxp(B,{x:u.x,y:u.y,z:u.z,r:70,life:1.2,max:1.2,side:u.side,type:'boom'});const P=B.u.filter(o=>o.st&&o.side==c.side&&o.alive&&o!==c),g=P.find(o=>o.cls=='stg'),m=P.filter(o=>o.cls=='stm').sort((a,b)=>dist(a,u)-dist(b,u))[0];
+ for(const o of [g,m])if(o){o.hp=0;o.alive=false;o.dt=B.t;fxp(B,{x:o.x,y:o.y,z:o.z,r:20,life:1,max:1,side:o.side,type:'boom'});partDown(B,o)}
+ c.sh=0;c.hp=Math.max(1,c.hp-c.maxHp*BAL.base.fire[1]);c.hitT=c.hullT=B.t;say(B,c,'FIRE SHIP HIT')}
 /* Ships and station together, for a fight about a place. type: null for the raiders' own kind. pl: {plan,twist,mods} or nothing for a plain station. */
 function garrison(kind,budget,depth,fa,type,mods,name,pf,pl){pl=pl||{};const B=BAL.base,q=B.share[kind]||B.share.outpost,t=type||(kind=='den'?'den':'post'),M=(mods||pl.mods||(kind=='den'?['guns','patrol']:['guns'])).slice(0,pl.plan=='twin'?2:STL[t].mod.length),ar=armsOf(fa,pf),str=budget*q*(B.worth[kind]||B.worth.outpost)*(pl.twist=='storm'?B.stormK:1),
   E=genEnemy(budget*(1-q)*(pl.twist=='late'?B.lateK:pl.twist=='storm'?B.stormK:1),depth,false,fa,0,pf),S=pl.plan=='twin'?mkStation('post',fa,str/2,M.slice(0,1),name,ar,0,-150).concat(mkStation('post',fa,str/2,M.slice(1,2),name,ar,1,150)):mkStation(t,fa,str,M,name,ar);
@@ -648,6 +665,9 @@ function addUnit(B,s,side,x,y,z,par){const c=CL[s.cls],fa=s.fa!=null?s.fa:side,s
  u.tur=F.map((m,i)=>m&&hp[i]?{m,mt:hp[i].m,p:hp[i].p,i,t:MD[m].cd?R(.2,Math.min(4,MD[m].cd)):0,ax:fd,ay:0,az:0,tg:0,chk:R(0,.4),am:MD[m].ammo||0,q:[],k:0,beam:0,rec:-9,h:1,o:0}:null).filter(Boolean);
  if(B.storm){u.maxSh=Math.round(u.maxSh*BAL.base.storm);u.sh=u.maxSh;u.reg*=BAL.base.storm}
  if(s.prize)u.spd=(B.W+160-x)/BAL.base.prizeT;
+ if(s.fire){u.fire=1;u.hp=u.maxHp=BAL.base.fire[0];u.spd=(Math.abs(x-(side?STX:B.W-STX))-175)/BAL.base.fireT}
+ if(s.merch){u.merch=1;u.hp=u.maxHp=BAL.base.merchHp;u.spd=.01}
+ if(s.rear){u.fx=-fd;u.ang=side?0:Math.PI;for(const T of u.tur)T.ax=-fd}
  if(s.cpt)board(u,s);if(s.gen){u.gen=s.gen;(B.gnl=B.gnl||[])[side]=u}B.u.push(u);return u}
 /* Attack: the first time a shield breaks, everybody pours fire into the gap. */
 function breach(B,t){if(t.brd||t.cls=='ftr'||t.st||!genC(B,1-t.side,'atk'))return;t.brd=1;t.br=B.t+BAL.gen.atk[1];say(B,t,'BREACH')}
@@ -672,14 +692,15 @@ function slots(ships,form,H){if(form=='custom')return slots(ships,'line',H).map(
   if(fast)row(lead,220,sp(lead.length));else{if(wings!==lead)row(lead.filter(s=>s.cls=='brk'),250,130,0);row(res,150,70,80)}row(K,70,130)}
  else{row(lead,240,sp(lead.length));row(res,150,80,80);row(K,70,sp(K.length))}
  return out}
-function deploy(B,all,side,form){const st=all.filter(s=>STN(s.cls)),ships=st.length?all.filter(s=>!STN(s.cls)):all;if(st.length)placeStation(B,st,side);const two=st.some(s=>s.grp),now=ships.filter(s=>s.late==null&&!s.prize);let k=0;
+function deploy(B,all,side,form){const st=all.filter(s=>STN(s.cls)),ships=st.length?all.filter(s=>!STN(s.cls)):all;if(st.length)placeStation(B,st,side);const two=st.some(s=>s.grp),now=ships.filter(s=>s.late==null&&!s.prize&&!s.fire&&!s.merch&&!s.rear),X=x=>side?B.W-x:x;let k=0,nr=0;
  for(const s of ships)if(s.prize)addUnit(B,s,side,side?B.W-430:430,B.H/2+(k%2?1:-1)*230,60);else if(s.late!=null)(B.wait=B.wait||[]).push({s,side});
+  else if(s.fire)addUnit(B,s,side,X(60),B.H/2-60,50);else if(s.merch)addUnit(B,s,side,X(400),B.H/2+190,-40);else if(s.rear){const w=nr++%2?-1:1;addUnit(B,s,side,X(B.W+125),B.H/2+w*(150+(nr>>1)*50),w*40)}
  for(const o of slots(now,form,B.H)){
   /* in front of a station the line moves up, and whoever waits behind it goes to the flanks */
   if(st.length){if(o.x>=200)o.x+=120;else{const w=k%2?1:-1;o.x=Math.max(o.x,150);o.y=B.H/2+w*(two?22:185+Math.floor(k/2)*45);k++}}const u=addUnit(B,o.s,side,side?B.W-o.x:o.x,clamp(o.y,20,B.H-20),o.z);u.wing=o.wing||0}}
 const TWIST=.5; /* how fast a harpoon turns a ship, radians a second for mass 1 */
 const REAR=260; /* how far behind its fleet a science ship on Far flies */
-function mkBattle(mine,foes,form,eform,field){const B={rocks:mkRocks(field),boats:[],wav:[],u:[],shots:[],proj:[],flr:[],fx:[],msg:[],t:0,over:null,retreat:-1,W:1000,H:560,nid:1,pid:1,freightLost:false,form:[form||'line',eform||'line'],flank:[0,0],eng:[0,0],shotDown:[0,0]};if(field&&field.storm)B.storm=1;deploy(B,mine,0,B.form[0]);deploy(B,foes,1,B.form[1]);rockClear(B);if(field&&field.mines)layMines(B,field);return B}
+function mkBattle(mine,foes,form,eform,field){const B={rocks:mkRocks(field),boats:[],wav:[],u:[],shots:[],proj:[],flr:[],fx:[],msg:[],t:0,over:null,retreat:-1,W:1000,H:560,nid:1,pid:1,freightLost:false,form:[form||'line',eform||'line'],flank:[0,0],eng:[0,0],shotDown:[0,0]};if(field&&field.storm)B.storm=1;deploy(B,mine,0,B.form[0]);if(field&&field.sab){B.sab=field.sab;for(const u of B.u)if(u.cls=='stc'){u.sab=[u.maxSh,u.reg];u.maxSh=u.sh=u.reg=0}}deploy(B,foes,1,B.form[1]);rockClear(B);if(field&&field.mines)layMines(B,field);return B}
 /* Mines are missiles that stay where they are: point defence, flak and an EMP burst clear them. They lie behind the station and at its sides. */
 function layMines(B,F){let s=(F.s|0)*5471+29;const rn=(a,b)=>{s=(s*16807+11)%2147483647;return a+(b-a)*Math.abs(s)/2147483647},cx=B.W-STX,cy=B.H/2;
  for(let i=0;i<F.mines;i++){const a=((i+.5)/F.mines-.5)*4.4+rn(-.1,.1),q=rn(185,250);B.proj.push({id:B.pid++,k:'mine',side:1,x:clamp(cx+Math.cos(a)*q,-150,B.W+150),y:cy+Math.sin(a)*q,z:(i%3-1)*62+rn(-14,14),vx:0,vy:0,vz:0,spd:0,v:1,turn:1,hp:2,tid:0,dmg:BAL.base.mine,ty:'exp',from:null,age:1,life:1e4,lost:0})}}
@@ -797,7 +818,7 @@ function hurt(B,t,a,kind,ty,from,px,py,pz,mod,by){if(t.dv&&Math.random()<BAL.sk.
  if(on&&t.cls!='ftr'&&t.cls!='stg'&&t.cls!='stm'){const am=from&&kind!='wall'&&onAim(from)?from.aim:'';if(Math.random()<(am?BAL.cap.gunP:.22)){const guns=t.tur.filter(q=>q.o<=0&&MD[q.m].t=='w');let S,nm;const w=am&&!(t.st&&am=='eng')?am:t.st?guns.length?'wpn':'shd':pick(ARC[arc].sys);
    if(w=='wpn'&&guns.length){S=pick(guns);nm=MD[S.m].n}else{S=t.sub[w=='shd'?'shd':'eng'];nm=w=='shd'?'Shields':'Engines'}
    if(S.o<=0){S.h-=on*1.3*(am?BAL.cap.gunK:1)/(t.maxHp*.2);if(S.h<=0){S.o=t.rep?9:18;S.h=0;say(B,t,nm.toUpperCase()+' OUT');fxp(B,{x,y,z,r:16,life:.5,max:.5,side:t.side,type:'hit',k:'rkt'})}}}}
- if(t.hp<=0&&t.alive){t.alive=false;if(t.hs!=null)giveBack(B,t);t.dt=B.t;if(t.gen)say(B,t,'FLEET ORDER LOST');if(t.cls!='stc'||!t.side)fxp(B,{x:t.x,y:t.y,z:t.z,r:t.cls=='ftr'?5:CL[t.cls].mass*6+14,life:1,max:1,side:t.side,type:'boom'});if(t.prize){B.prize=1;say(B,t,'TREASURE TAKEN')}else if(t.cls=='frt')B.freightLost=true;if(CREW[t.cls]&&t.cls!='lod'){const L=B.u.find(o=>o.cls=='lod'&&o.alive&&o.side==t.side);if(L){L.away=(L.away||0)+1;for(let i=0;i<3;i++)B.boats.push({x:t.x+R(-12,12),y:t.y+R(-12,12),z:t.z+R(-8,8),to:L.id,side:t.side,t:-i*.4});say(B,L,'LIFEBOATS AWAY')}}if(t.cls=='sed')B.seedLost=true;if(t.st)partDown(B,t)}}
+ if(t.hp<=0&&t.alive){t.alive=false;if(t.hs!=null)giveBack(B,t);t.dt=B.t;if(t.gen)say(B,t,'FLEET ORDER LOST');if(t.cls!='stc'||!t.side)fxp(B,{x:t.x,y:t.y,z:t.z,r:t.cls=='ftr'?5:CL[t.cls].mass*6+14,life:1,max:1,side:t.side,type:'boom'});if(t.prize){B.prize=1;say(B,t,'TREASURE TAKEN')}else if(t.fire)say(B,t,'FIRE SHIP DESTROYED');else if(t.merch)say(B,t,'MERCHANT LOST');else if(t.cls=='frt')B.freightLost=true;if(CREW[t.cls]&&t.cls!='lod'){const L=B.u.find(o=>o.cls=='lod'&&o.alive&&o.side==t.side);if(L){L.away=(L.away||0)+1;for(let i=0;i<3;i++)B.boats.push({x:t.x+R(-12,12),y:t.y+R(-12,12),z:t.z+R(-8,8),to:L.id,side:t.side,t:-i*.4});say(B,L,'LIFEBOATS AWAY')}}if(t.cls=='sed')B.seedLost=true;if(t.st)partDown(B,t)}}
 /* Nearest approach of the segment a->b to ship u's long axis; returns the parameter along the segment on a hit, else -1. */
 /* Hull width for hits, where a side's hull is slimmer than its class. */
 const HWF={'2dst':.8};
@@ -941,6 +962,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
  const core=[0,1].map(s=>cen(sd[s].filter(u=>CL[u.cls].back))),lineC=[0,1].map(s=>cen(sd[s].filter(u=>!u.st&&!CL[u.cls].back&&!CL[u.cls].small))),flk=[0,1].map(s=>sd[s].filter(u=>u.flk)),wrd=[0,1].map(s=>sd[s].filter(u=>u.cpt=='ward'));
  const wear=Math.max(0,1-Math.max(0,B.t-150)/150);
  const obst=hullBalls(B.cap?al.concat(B.u.filter(u=>u.cap)):al).concat(B.rocks),RK=B.rocks.length>0,mns=B.proj.filter(p=>p.k=='mine').map(p=>({x:p.x,y:p.y,z:p.z,r:30})),obs0=mns.length?obst.concat(mns):obst;
+ if(B.sab&&B.t>=B.sab){B.sab=0;for(const c of al)if(c.sab&&c.alive&&al.some(o=>o.alive&&o.cls=='stg'&&o.side==c.side)){[c.maxSh,c.reg]=c.sab;c.sh=c.maxSh*.5;say(B,c,'SHIELDS BACK')}}
  if(B.wait&&B.wait.length)arrivals(B,!sd[1].some(u=>u.cls!='ftr'&&(!ESC(u.cls)||u.cls=='stc')));
  if(B.retreat>=0){B.retreat-=dt;if(B.retreat<=0){B.over='retreat';allBack(B);return}}
  for(const u of al){if(!u.alive)continue;const c=CL[u.cls];
@@ -978,7 +1000,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    if(W&&!u.foc){let bs=1e9;for(const f of foes){const q=dist(f,W);if(q<260){const sc=q*(f.tgt==W.id?.5:1);if(sc<bs){bs=sc;tg=f}}}thr=!!tg}}
   if(u.foc){const f=foes.find(f=>f.id==u.foc);if(f){tg=f;thr=true}else u.foc=0}
   if(!tg&&u.man&&u.man.id)tg=foes.find(f=>f.id==u.man.id)||null;
-  if(!tg){let bs=1e9;for(const f of foes){if(spare(u,f))continue;const fc=CL[f.cls];let m=f.prize?.8:1;
+  if(!tg){let bs=1e9;for(const f of foes){if(spare(u,f))continue;const fc=CL[f.cls];let m=f.prize?.8:f.fire?1.35:f.merch?.6:1;
     if(c.small&&fc.back)m=.55;else if(K_(u.cls)=='art')m=fc.small?2.2:fc.mass>=3?.7:1;
     if(f.cls=='ftr'&&!c.small)m*=2.4;if(B.t<(f.br||0))m*=BAL.gen.focus;if(f.cls=='lmp')m*=.82;if(f.st)m*=f.cls=='stc'?1.15:f.cls=='stg'?.9:1.7;if(f.man)m*=f.man.k=='off'?1.5:f.man.k=='behind'?BAL.sly:1;if(!c.small&&sd[u.side].some(a=>a!==u&&a.tgt==f.id&&a.alive&&a.cls!='ftr'))m*=.68;m*=.72+.28*(f.hp+f.sh)/(f.maxHp+f.maxSh);if(B.t<(f.lit||0))m*=.85;if(f.dig>0)m*=BAL.sk.dig[3];if(f.cpt=='ward')m*=BAL.cap.wardIn;else if(wrd[f.side].some(k=>k.alive&&dist(k,f)<BAL.cap.wardR))m*=BAL.cap.wardOut;if(f.hooked!=null&&B.t-f.hooked<.3&&dist(u,f)<420)m*=.5;if(rear[u.side].some(k=>k!==u&&k.id==f.tgt&&dist(k,f)<300))m*=.5; /* help the science ship at the back */
     if(c.small&&(f.flk||flk[f.side].some(k=>k.alive&&dist(k,f)<150)))m*=2.2;
@@ -1001,7 +1023,8 @@ function step(B,dt){if(B.over)return;B.t+=dt;
   if(u.wing&&!u.wgo&&B.t>.5){u.wgo=1;if(B.form[u.side]=='pincer'&&u.cls!='brk'&&!u.man&&!u.mv)setMan(B,u,'behind')}
   const M0=!run&&!u.pil&&u.man&&!ESC(u.cls)?flyMan(B,u,tg,d,foes,dt):null;if(u.man==null||u.man.k!='cover')u.cov=0;
   if(u.cls=='sed'){vx=vy=vz=0;man=true}
-  if(u.cls=='frt'){vx=u.side?1:-1;man=true;trav=1;if(u.prize&&u.x>B.W+145){u.alive=false;u.gone=1;say(B,u,'GOT AWAY');continue}}
+  if(u.cls=='frt'){vx=u.side?1:-1;man=true;trav=1;if(u.prize&&u.x>B.W+145){u.alive=false;u.gone=1;say(B,u,'GOT AWAY');continue}
+   if(u.merch)vx=0;if(u.fire){const c=foes.find(f=>f.cls=='stc');if(c){const q=dist(u,c)||1;if(q<175){fireHit(B,u,c);continue}vx=(c.x-u.x)/q;vy=(c.y-u.y)/q;vz=(c.z-u.z)/q}else if(u.x<-140||u.x>B.W+140){u.alive=false;u.gone=1;continue}}}
   else if(run){vx=-1;man=true;trav=1;boost=1.3}
   else if(u.pil){const k=clamp(u.pil.t,-.4,1);vx=u.fx*k;vy=u.fy*k;vz=u.fz*k;boost=1.35;u.eva=1.7;u.vol=1.2;man=true}
   else if(M0){vx=M0.v[0];vy=M0.v[1];vz=M0.v[2];boost=M0.b;trav=M0.n?trav:1;man=true}
@@ -1037,8 +1060,8 @@ function step(B,dt){if(B.over)return;B.t+=dt;
   if(u.blk&&u.blkT>.5&&!(u.cls=='sci'&&O=='far'&&!u.foc)&&!c.small&&!run&&!u.pil&&!u.mv&&!u.hold&&!ESC(u.cls)&&(u.cls!='brk'||u.blkT>4)&&!(W&&!thr)&&(!M0||u.man&&u.man.k=='behind'&&u.blkT>2)){const v=roundRock(u,u.blk,dx,dy,dz,d>want*.8?.5:0);vx=v[0];vy=v[1];vz=v[2];boost=1.35;trav=1;sway=0}
   /* allies keep a gap sized to both hulls */
   if(!u.pil)for(const o2 of sd[u.side]){if(o2===u||!o2.alive)continue;const q=dist(u,o2),m=(ru+(SR[o2.cls]||6))+(c.small||CL[o2.cls].small?40:B.t<3?25:u.man?20:75);if(q<m&&q>0){const k=(1-q/m)*(c.small?2.6:1.2);vx+=(u.x-o2.x)/q*k;vy+=(u.y-o2.y)/q*k;vz+=(u.z-o2.z)/q*k+(u.id>o2.id?.12:-.12)*k}}
-  boost*=kE*(u.burn>0?1.75:1)*(u.od>0?1.7:1)*(u.emp>0?.12:1)*(u.sub.eng.o>0?.35:1)*(B.t-(u.hooked==null?-9:u.hooked)<.3?.35:1);
-  {const v=[vx,vy,vz];if(u.cls!='ftr')avoid(u,v,u.spd*boost,u.side?obst:obs0);else if(RK)avoid(u,v,u.spd*boost,B.rocks);if(!run&&!u.prize)edgeTurn(B,u,v);vx=v[0];vy=v[1];vz=v[2]}
+  boost*=kE*(u.burn>0?1.75:1)*(u.od>0?1.7:1)*(u.emp>0?.12:1)*(u.sub.eng.o>0&&!u.fire?.35:1)*(B.t-(u.hooked==null?-9:u.hooked)<.3?.35:1);
+  {const v=[vx,vy,vz];if(u.cls!='ftr')avoid(u,v,u.spd*boost,u.fire?B.rocks:u.side?obst:obs0);else if(RK)avoid(u,v,u.spd*boost,B.rocks);if(!run&&!u.prize&&!u.fire)edgeTurn(B,u,v);vx=v[0];vy=v[1];vz=v[2]}
   if(u.dig>0){vx=vy=vz=0;u.vx*=ez0(dt);u.vy*=ez0(dt);u.vz*=ez0(dt)}
   const vl=Math.hypot(vx,vy,vz);if(vl>1){vx/=vl;vy/=vl;vz/=vl}
   if(u.dv){ /* Final Dive: straight in, and on to the next ship if the target is gone */
@@ -1141,7 +1164,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
  for(const s of B.shots)s.life-=dt;B.shots=B.shots.filter(s=>s.life>0);
  for(const f of B.fx)f.life-=dt;B.fx=B.fx.filter(f=>f.life>0);
  for(const f of B.msg)f.life-=dt;B.msg=B.msg.filter(f=>f.life>0);
- const liv=s=>B.u.some(u=>u.alive&&homeOf(u)==s&&u.cls!='ftr'&&(!MATE(u)||s==1&&u.cls=='stc'));
+ const liv=s=>B.u.some(u=>u.alive&&homeOf(u)==s&&u.cls!='ftr'&&(!MATE(u)||s==1&&(u.cls=='stc'||u.fire)));
  if(!liv(0))B.over='lose';else if(!liv(1)&&!(B.wait&&B.wait.some(w=>w.side&&(!w.s.dock||B.u.some(u=>u.cls=='stm'&&u.mod=='yard'&&u.side&&u.alive)))))B.over='win';
  if(B.over)allBack(B);
 }
@@ -1340,14 +1363,17 @@ function tickRaid(){const K=BAL.base,L=bases().filter(lit);if(G.end)return void(
  if(!L.length||G.raidD==null||G.day<G.raidD||mauled())return;
  /* an attack picks any working base, a fortress keeps its neighbours quieter */
  const forts=L.filter(b=>b.bs.t=='fort'),W=L.map(b=>forts.some(f=>f!==b&&hops(f.id,b.id)<=2)?K.near:1);let x=Math.random()*W.reduce((a,b)=>a+b,0),j=0;while(j<L.length-1&&(x-=W[j])>0)j++;
- const s=L[j],lead=Math.max(K.lead,wayDays(s)+K.spare),fa=owner(s);G.raid={s:s.id,d:G.day+lead,fa};log($t`<span class="red">${FAC[fa].pl} will attack ${baseN(s)}</span> on day ${G.raid.d}.`);
- dialog($t('Attack announced'),$t`<p>${ic('warn','red')} ${FAC[fa].pl} are gathering for an attack on your <b>${baseN(s)}</b>. They will be there in <b class="red">${lead} days</b>, on day ${G.raid.d}.</p><p>${FAC[fa].pl} mostly fire <b class="red">${FIRE[armsOf(fa)].n}</b>. Best defence: ${ic(FIRE[armsOf(fa)].i,'mint')} <b class="mint">${FIRE[armsOf(fa)].u}</b>.</p><p>Be there with your fleet by then, and the station fights beside you. If nobody is home, the base is lost until you take it back.</p><p class="dim">${wayDays(s)?$t`You are ${wayDays(s)} days away.`:$t('You are there already.')}</p>`,[{t:$t('Later')},{t:$t('Show it'),p:1,fn:()=>ACT.plot(s.id)}])}
-const raidFoes=(s,fa)=>{const own=fleetStr()+BAL.base.ownIn*baseStr(s),weak=bases().some(b=>b!==s&&lit(b)&&b.bs.t=='fort'&&hops(b.id,s.id)<=2)?BAL.base.weak:1;return genEnemy(foePow('raid',s.depth,cday(),own,easeK())*weak,s.depth,false,fa)};
-function defend(s,q){const e=raidFoes(s,q.fa),go=()=>{nextRaid();startBattle(e,{title:$t`Defence of ${baseN(s)}`,base:s,noPay:1,onWin:()=>renderAll(),
+ const s=L[j],lead=Math.max(K.lead,wayDays(s)+K.spare),fa=owner(s),ev=pick(RAIDS.filter(k=>k!=G.raidE));G.raidE=ev;G.raid={s:s.id,d:G.day+lead,fa,ev};log($t`<span class="red">${FAC[fa].pl} will attack ${baseN(s)}</span> on day ${G.raid.d}.${RAIDT[ev]?` ${RAIDT[ev][1]}.`:''}`);
+ dialog($t('Attack announced'),$t`<p>${ic('warn','red')} ${FAC[fa].pl} are gathering for an attack on your <b>${baseN(s)}</b>. They will be there in <b class="red">${lead} days</b>, on day ${G.raid.d}.</p><p>${FAC[fa].pl} mostly fire <b class="red">${FIRE[armsOf(fa)].n}</b>. Best defence: ${ic(FIRE[armsOf(fa)].i,'mint')} <b class="mint">${FIRE[armsOf(fa)].u}</b>.</p>${raidTxt(ev)}<p>Be there with your fleet by then, and the station fights beside you. If nobody is home, the base is lost until you take it back.</p><p class="dim">${wayDays(s)?$t`You are ${wayDays(s)} days away.`:$t('You are there already.')}</p>`,[{t:$t('Later')},{t:$t('Show it'),p:1,fn:()=>ACT.plot(s.id)}])}
+const raidFoes=(s,fa,ev)=>{const own=fleetStr()+BAL.base.ownIn*baseStr(s),weak=bases().some(b=>b!==s&&lit(b)&&b.bs.t=='fort'&&hops(b.id,s.id)<=2)?BAL.base.weak:1;return raiders(foePow('raid',s.depth,cday(),own,easeK())*weak,s.depth,fa,ev)};
+/* What goes on at this attack, ready for a dialog. Attacks from older saved campaigns have no surprise. */
+const raidTxt=ev=>RAIDT[ev]?`<p>${ic(RAIDT[ev][0],ev=='merch'?'mint':'red')} <b>${RAIDT[ev][1]}.</b> ${RAIDT[ev][2]}</p>`:'';
+function defend(s,q){const ev=q.ev,e=raidFoes(s,q.fa,ev),h=hands(),go=help=>{nextRaid();startBattle(e,{title:$t`Defence of ${baseN(s)}`,base:s,noPay:1,ev,field:raidField(rockField(),ev,(bodyAt().sd||1)+s.id),help:(help||[]).concat(ev=='merch'?[{...merchant(),name:$t('Merchant')}]:[]),onWin:()=>renderAll(),
   tally:(B,L,res)=>{const off=shotOff(B,s,0),core=B.u.find(u=>u.cls=='stc'&&!u.side);if(res!='win'){s.bs.dark=true;s.bs.fa=q.fa;s.bs.e=null;L.push($t`<span class="red">${baseN(s)} is lost.</span> Its modules go dark until you take it back.`);log($t`<span class="red">${baseN(s)} fell.</span>`);return}
    if(core&&!core.alive){s.bs.off=G.day+BAL.base.down;L.push($t`<span class="amb">The station's core was knocked out.</span> The base works again in ${BAL.base.down} days.`)}else L.push($t`<span class="mint">${baseN(s)} holds.</span>`);
-   if(off.length)L.push($t`<span class="red">Shot off:</span> ${off.join(', ')}. Mend them at the base.`);log($t`${baseN(s)} defended.`)}})};
- dialog($t('The attack is here'),$t`<p>${FAC[q.fa].pl} have reached your <b>${baseN(s)}</b>. The station fights beside you.</p>${ships(e)} ${riskTag(e,baseParts(s))}${vs(e,baseParts(s))}<p class="dim">Defending pays nothing, but if you give up the base, you have to take it back.</p>`,[{t:$t('Give it up'),d:1,fn:()=>{loseBase(s,q,1);renderAll()}},{t:$t('Defend'),p:1,fn:go}])}
+   if(off.length)L.push($t`<span class="red">Shot off:</span> ${off.join(', ')}. Mend them at the base.`);log($t`${baseN(s)} defended.`);
+   const m=B.u.find(u=>u.merch);if(m){const c=BAL.base.merch[0]+BAL.base.merch[1]*s.depth;if(m.alive){G.cr+=c;L.push($t`The merchant is safe and pays you <span class="amb">${c} cr</span>.`)}else L.push($t('<span class="red">The merchant was lost.</span> Nobody pays you.'))}}})};
+ dialog($t('The attack is here'),$t`<p>${FAC[q.fa].pl} have reached your <b>${baseN(s)}</b>. The station fights beside you.</p>${raidTxt(ev)}${ships(e)} ${riskTag(e,baseParts(s))}${vs(e,baseParts(s))}${ev=='merch'?'':$t('<p class="dim">Defending pays nothing, but if you give up the base, you have to take it back.</p>')}<p class="hire">${ic('lair','amb')} <b>Raiders for hire:</b> ${comp(h.a)}. They fight on your side, on their own. Price: <b class="amb">${h.cr} cr</b>.</p>`,[{t:$t('Give it up'),d:1,fn:()=>{loseBase(s,q,1);renderAll()}},...(G.cr>=h.cr?[{t:$t`Hire · ${h.cr} cr`,fn:()=>{G.cr-=h.cr;log($t`Hired raiders for <span class="amb">${h.cr} cr</span>.`);go(h.a)}}]:[]),{t:$t('Defend'),p:1,fn:()=>go()}])}
 function loseBase(s,q,quiet){s.bs.dark=true;s.bs.fa=q.fa;s.bs.e=null;nextRaid();log($t`<span class="red">${baseN(s)} fell</span> to ${FAC[q.fa].pl}.`);if(!quiet)dialog($t('Base lost'),$t`<p>Nobody was there to defend your <b>${baseN(s)}</b>. ${FAC[q.fa].pl} hold it now.</p><p>Its modules are dark until you fly there and take it back. Finished research stays yours.</p>`,[{t:$t('Continue'),p:1}])}
 /* Take a lost base back: its own station is the enemy now. */
 function retake(){const s=cur(),b=s.bs;if(!b||!b.dark||b.p!=G.pos)return;const e=b.e||(b.e=foesAt('claim',s,b.fa,b.t,b.m.map(m=>m&&!m.off?m.k:null),baseN(s)));
@@ -1554,6 +1580,10 @@ function intel(e){const D=DOC[docOf(e)],E=[...new Set(e.map(s=>s.el).filter(k=>E
 /* What to know about the station in this fight. */
 const SITE={twin:['base',$t('Twin stations'),$t('Two small stations cover each other\'s blind side. Come in from the outside.')],wall:['belt',$t('Hollow rock'),$t('A belt of rock shields the station. There are two gaps in it, or you climb over it.')],mines:['flk',$t('Minefield'),$t('Mines guard the blind side. Point defence, flak and an EMP burst clear them, or you take the guns head-on.')],dock:['dock',$t('Warships in the dock'),$t`Part of the garrison launches after ${BAL.base.launch} seconds, unless you shoot the shipyard first. Then you lose the yard.`],
  late:['warn',$t('Reinforcements'),$t`A third of the garrison is out on patrol and comes back after ${BAL.base.late} seconds.`],storm:['nova',$t('Solar storm'),$t('All shields are only half as strong, yours and theirs.')],prize:['frt',$t('Treasure ship'),$t`A ship full of credits runs for it. Destroy it within ${BAL.base.prizeT} seconds and they are yours.`]};
+/* The same for attacks on your own base. */
+const RAIDT={wave:['warn',$t('Second wave'),$t`Every third ship holds back and arrives after ${BAL.base.late} seconds.`],rear:['behind',$t('Attack from behind'),$t('Every third ship comes from behind your station, where its guns cannot reach.')],
+ fire:['nova',$t('Fire ship'),$t`A ship full of explosives runs at your station. Destroy it within about ${BAL.base.fireT} seconds, or it takes the shield generator and a module with it. One ship on it is often enough.`],sab:['rep',$t('Sabotage'),$t`Somebody damaged your shield generator. The station has no shield for the first ${BAL.base.sab} seconds.`],
+ storm:SITE.storm,merch:['frt',$t('Merchant in the dock'),$t`A merchant is moored in front of your station. It pays well if it survives the attack.`]};
 const siteTxt=e=>{const c=e.find(s=>s.cls=='stc')||{};return[c.plan,c.twist].filter(k=>SITE[k]).map(k=>SITE[k])};
 const stTxt=e=>{const c=e.find(s=>s.cls=='stc');if(!c)return'';const b=STL[c.st].blind[0],w=Math.abs(b)>150?$t('behind it'):b>0?$t('behind it on its right'):$t('behind it on its left'),m=[...new Set(e.filter(s=>s.mod).map(s=>lcU(s.name)))];return siteTxt(e).map(([i,n,d])=>` <b class="red">${n}:</b> ${d}`).join('')+$t` <b class="red">Station:</b> its guns cannot reach the side ${w}. Its shield holds as long as the generator stands. Beat down the core and the station is yours.${m.length?$t` It has a ${m.join($t(' and a '))}: your ships spare that unless you order them to shoot it.`:''}`};
 const mineAll=()=>BT.B.u.filter(u=>u.side==0&&u.hs==null&&u.alive&&u.cls!='ftr'&&!MATE(u));
@@ -1640,7 +1670,7 @@ function renderBtCtl(){const el=$('#btCtl');if(!el||BT.done)return;const f=G.for
  const more=$t`<button class="rnd glass ${BT.more?'on':''}" data-a="more" title="Speed, camera and sound" aria-label="Speed, camera and sound">${ic('more')}</button>`,rt=`<button class="retr ${sm?'':'glass'}" data-a="retreat" title="${BT.ctx.sim?$t('Stop here and see the report'):$t('Jump out in 6 seconds')}" ${B.retreat>=0||G.prev==null?'disabled':''}>${ic('retreat')}${BT.ctx.sim?$t('End'):B.retreat>=0?$t('Leaving'):$t('Retreat')}</button>`;
  $('#btL').innerHTML=fight?sm?'':rt:`<h2>${BT.ctx.title}</h2>${BT.ctx.drill||BT.ctx.sim&&!BT.ctx.back?'':BT.ctx.sim?$t('<span class="tag g">Only a rehearsal</span>'):$t`<button class="btn glass reh" data-a="rehearse" title="Fight this battle with copies first. Nothing is lost, and the real one waits">${ic('sim')} Rehearse</button>`}`;
  $('#btR').innerHTML=sm?(fight?$t`<button class="rnd glass ${BT.paused?'on':''}" data-a="speed" data-v="0" aria-label="Pause">${ic(BT.paused?'play':'pause')}</button>`:'')+more:$t`${fight&&R3?$t`<button class="rnd glass ${BT.chase?'on':''}" data-a="chase" title="Follow the selected ship and keep its target in sight (C)" aria-label="Follow camera">${ic('eye')}</button>`:''}<div class="snp"><button class="rnd glass sn ${BT.snd?'on':''}" data-a="sndp" title="Volume and music (M: sound on or off)" aria-label="Sound" aria-expanded="${!!BT.snd}">${ic(SND.on?'snd':'mute')}</button>${BT.snd?`<div class="glass sndw">${sndCtl()}</div>`:''}</div><button class="rnd glass" data-a="fs" id="fsBtn" title="Fullscreen" aria-label="Fullscreen">${ic('fs')}</button>${fight?$t`<div class="spds glass"><button class="btn ${BT.paused?'on':''}" data-a="speed" data-v="0" title="Pause (Space)" aria-label="Pause">${ic(BT.paused?'play':'pause')}</button>${[.5,1,3].map(v=>$t`<button class="btn ${!BT.paused&&BT.speed==v?'on':''}" data-a="speed" data-v="${v}" title="${v==.5?$t('Half'):v==1?$t('Normal'):$t('Triple')} speed">${v==.5?'½':v}×</button>`).join('')}</div>`:''}`;
- const dpl=fight?'':$t`<div class="dep glass"><div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=$t(formOK(k,BT.mine));return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?$t`Not available: ${no}`:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row" id="fc-${k}">${no?ic('lock'):fcCell(k)}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div>${BT.mine.some(s=>s.gen)?`<div class="gno"><span>${ic('cap','mint')} ${GNR[genFa()]}</span>${genSeg()}<p>${genLine()}</p></div>`:''}<p id="fcLine">${fcLine()}</p><p>${BT.ctx.drill?$t('<b class="red">Practice targets.</b> Two worn-out raider frigates.'):fireTxt(BT.enemy)+'</p><p>'+intel(BT.enemy)}</p>${B.rocks.length?$t`<p><b class="amb">Asteroids.</b> Rocks stop shots, beams and missiles, for both sides. Small ones break under fire, big ones do not.</p>`:''}</div>`;
+ const dpl=fight?'':$t`<div class="dep glass"><div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=$t(formOK(k,BT.mine));return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?$t`Not available: ${no}`:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row" id="fc-${k}">${no?ic('lock'):fcCell(k)}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div>${BT.mine.some(s=>s.gen)?`<div class="gno"><span>${ic('cap','mint')} ${GNR[genFa()]}</span>${genSeg()}<p>${genLine()}</p></div>`:''}<p id="fcLine">${fcLine()}</p><p>${BT.ctx.drill?$t('<b class="red">Practice targets.</b> Two worn-out raider frigates.'):fireTxt(BT.enemy)+'</p><p>'+intel(BT.enemy)}${RAIDT[BT.ctx.ev]?` <b class="red">${RAIDT[BT.ctx.ev][1]}:</b> ${RAIDT[BT.ctx.ev][2]}`:''}</p>${B.rocks.length?$t`<p><b class="amb">Asteroids.</b> Rocks stop shots, beams and missiles, for both sides. Small ones break under fire, big ones do not.</p>`:''}</div>`;
  el.innerHTML=sm?dpl+ords+`<div class="bpan glass">${shipCards()}${chips()}${fight&&!BT.fly?`<div class="m4">${focBtn()}${manBtns()}</div><div class="l3">${g1.length==1&&SP[g1[0][0].cls]?spBtn(g1[0],''):`<span class="nosp">${g1.length==1?$t('No special on this ship'):$t('Orders go to all ships. Tap one for its special')}</span>`}${rt}</div>`:''}</div>`:dpl+ordRow()+shipCards();
  wh.hidden=!wg;wh.innerHTML=wg?wheelHtml(wg):'';if(wg&&BT.W&&BT.W.R)wheelPut(wh,BT.W);const d=el.querySelector('.dep');if(d){d.scrollTop=top;d.querySelector('.forms').scrollLeft=fx}
  BT.dk=el.offsetHeight+(sm?14:24);$('#sheet').style.setProperty('--dk',BT.dk+'px');liveCards();helmUI()}
@@ -2621,7 +2651,7 @@ function sysPanel(){const s=sys(G.sel),c=cur(),here=s.id==c.id,kn=typeKnown(s),t
   if(s.type=='base'&&F)B.push(ib('dock',null,'dock',$t('Dock'),$t('Shipyard, outfitting, repairs, contracts and research'),{c:'pri'}));
   const mb=baseAt(s,G.pos),q=raidAt(s),site=siteOf(s,G.pos);
   if(mb&&lit(s))B.push(ib('dock',null,BTY[s.bs.t].i,$t('Your base'),$t`${baseN(s)}: modules, repairs, shipyard and research, as far as it is fitted out`,{c:'pri'}));
-  if(mb&&q&&lit(s))B.push(ib('waitraid',null,'warn',$t`Await attack, ${Math.max(0,q.d-G.day)} d`,$t('Wait here until the attack comes. Patches 5% hull a day'),{c:'dng'}));
+  if(mb&&q&&lit(s))B.push(ib('waitraid',null,'warn',$t`Await attack, ${Math.max(0,q.d-G.day)} d`,(RAIDT[q.ev]?RAIDT[q.ev][1]+'. ':'')+$t('Wait here until the attack comes. Patches 5% hull a day'),{c:'dng'}));
   if(mb&&s.bs.dark)B.push(ib('engage','retake','atk',$t('Retake base'),$t`${baseN(s)} is in enemy hands`,{c:'dng'}),ib('bquit',null,'x',$t('Give up'),$t('Forget this base and make room for another')));
   if(bp.poi=='colony')B.push(ib('colony',null,'colony',$t('Colony'),$t('Contracts, fuel and field repairs'),{c:mb?'':'pri'}));
   if(G.missions.some(m=>m.type=='bounty'&&mAt(m,s,G.pos)))B.push(ib('engage','bounty','atk',$t('Bounty'),$t('Attack the bounty target'),{c:'dng'}));
@@ -2695,7 +2725,7 @@ function simGo(same){simLoad();if(!SIM.a.length||!SIM.b.length)return;const o=sa
  if(o)simClear();else closeSheet();startBattle(simCopyOf(SIM.b),ctx)}
 /* The battle in front of you, with copies. What you cannot know stays hidden: their upgrades and experience count as none. */
 function rehearse(){if(!BT||BT.phase!='deploy'||BT.ctx.sim||BT.ctx.drill)return;const o=BT;simClear();reGo({enemy:o.enemy,ctx:{...o.ctx,eform:o.eform,field:o.field},title:o.ctx.title,mine:o.mine,field:o.field,eform:o.eform})}
-function reGo(k){startBattle(k.enemy.map(s=>({...s,xp:0,up:STN(s.cls)?s.up:{w:0,a:0,s:0,e:0}})),{title:$t`Rehearsal: ${k.title}`,sim:1,back:k,mine:simCopyOf(k.mine),field:k.field,eform:k.eform})}
+function reGo(k){startBattle(k.enemy.map(s=>({...s,xp:0,up:STN(s.cls)?s.up:{w:0,a:0,s:0,e:0}})),{title:$t`Rehearsal: ${k.title}`,sim:1,ev:k.ctx&&k.ctx.ev,back:k,mine:simCopyOf(k.mine),field:k.field,eform:k.eform})}
 /* Take the battle view down without what follows a battle. */
 function simClear(){BT.done=true;BT.next=null;if(BT.fcStop)BT.fcStop();SND.hush();ACT.endbattle()}
 /* ---------- battle statistics ---------- */
@@ -2703,7 +2733,7 @@ const dealt=u=>Object.values(u.sc.w).reduce((a,v)=>a+v,0),num=v=>Math.round(+v||
 /* Kills and assists of a ship. An assist: at least a tenth of the hull and shield of a ship that somebody else finished. Fighters and the parts of a station do not count. */
 function scoreOf(B,u){let k=0,a=0;for(const t of B.u)if(t.side!=u.side&&!t.alive&&!['ftr','stg','stm'].includes(t.cls)){if(t.sc.kb==u.id)k++;else if((t.sc.by[u.id]||0)>=.1*(t.maxHp+t.maxSh))a++}return[k,a]}
 const scoreTxt=(k,a)=>$t`${k} kill${k==1?'':'s'}, ${a} assist${a==1?'':'s'}`;
-const hullTxt=u=>u.alive?Math.max(1,num(u.hp/u.maxHp*100))+(DE?' %':'%'):u.cap?$t('taken'):u.prize&&u.gone?$t('got away'):$t('lost');
+const hullTxt=u=>u.alive?Math.max(1,num(u.hp/u.maxHp*100))+(DE?' %':'%'):u.cap?$t('taken'):u.blew?$t('exploded'):u.prize&&u.gone?$t('got away'):$t('lost');
 /* Two lines under a ship: what each kind of gun did, and what became of the fire aimed at it. */
 function rptSub(B,u){const W=u.sc.w,c=cntOf(u.fit),g=Object.keys(c).filter(m=>MD[m].t=='w').sort((a,b)=>(W[b]||0)-(W[a]||0)),s=u.sc,it=(i,t,v)=>`<span>${i?ic(i):''}${t} <b>${num(v)}</b></span>`;
  return `<div class="sub"><div>${g.map(m=>it(m,MD[m].n+(c[m]>1?' ×'+c[m]:''),W[m])).join('')}${Object.keys(W).filter(m=>!g.includes(m)&&num(W[m])).map(m=>it(MD[m]?m:m=='ftr'?'ftr':SP[u.cls]?spOf(u).i:'',MD[m]?MD[m].n:m=='ftr'?$t('Fighters'):$t('Special'),W[m])).join('')}</div><div>${it('sh',$t('On shield'),s.sh)}${it('hull',$t('On hull'),s.hu)}${`<span class="ph">${$t('Hull left')} <b>${hullTxt(u)}</b></span>`}${[[s.gd,$t('of it for others')],[s.dg,$t('Dodged')],[s.dn,$t('Shot down')],[s.dc,$t('Decoyed')],[s.rp,$t('Repaired')]].filter(q=>num(q[0])).map(q=>it('',q[1],q[0])).join('')}</div></div>`}
