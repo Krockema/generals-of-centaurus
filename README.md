@@ -42,6 +42,10 @@ No two places are alike: `planOf()` gives each den and many outposts a plan (twi
 warships in the dock) or a twist (reinforcements, solar storm, treasure ship), always the same for a place. Before the
 attack you can hire raiders for credits or half the pay. The numbers are in `BAL.base`.
 
+Every attack on a base of yours brings one surprise (`RAIDS`), named days ahead and never the same twice in a row: a second
+wave, ships from behind the station, a fire ship, sabotage, a solar storm, or a merchant in the dock who pays if they survive.
+`raiders()` marks the attackers, and raiders can be hired for credits here too.
+
 Stations are real targets in battle: a core, a shield generator and modules that can
 be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
 `crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
@@ -274,6 +278,7 @@ server do. When something new is stored or sent, change it there too, in both la
     npm run test:bot # random clicking
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
     node tests/stations-ui.js  # raider stations: briefing, every plan and twist, capture, scrap or keep (add `phone`, and `de` for German)
+    node tests/defence-ui.js   # every surprise when your base is attacked (add `phone`, and `de` for German)
     node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
     node tests/totals.js       # totals over all players: what the game reports and the server counts (needs no `npm start`)
     node tests/leaderboard.js  # the score service and its page in the game (add `phone`, and `de` for German)
@@ -291,6 +296,7 @@ server do. When something new is stored or sent, change it there too, in both la
     node tests/settings.js     # range and reactor settings stay with their ship
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
     node tests/stations.js     # win rate against every kind of raider station (HIRE=1 with hired raiders)
+    node tests/defence.js      # win rate for every surprise when your base is attacked (HIRE=1 with hired raiders)
     node tests/manoeuvres.js   # do Get behind and Fly-by pay, against no orders at all?
     node tests/broadside.js    # do the long ships fight better side-on than bow on?
     node tests/simulator.js    # simulator, rehearsal and campaign slots leave the campaign alone (add `phone`)
