@@ -306,6 +306,7 @@ server do. When something new is stored or sent, change it there too, in both la
     node tests/language.js     # plays through the German version: missing texts, too long texts, switching (add `phone`)
     node tests/shaders.js      # shaders stay small enough for Windows, one new painter per frame (add `list`)
     node tests/planets.js      # paints every kind of planet, sun and sky, with pictures (add `phone`)
+    node tests/glare.js        # turn the camera all the way round beside planets: no direction may fill the screen with light
     node tests/speed.js        # draw commands per frame, and do old ship models leave the graphics card?
     node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
